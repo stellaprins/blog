@@ -1,6 +1,6 @@
 ---
 title: "`tessellate`"
-description: "How I made the tessellation banners for this blog with Python and how you can make your own. No coding experience required."
+description: "I made the tessellation banners for this blog with Python and will show you how you can make your own. No coding experience required."
 author: "Stella Prins"
 date: "2026-12-04"
 categories: [generative art, python, tutorial]
