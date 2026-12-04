@@ -1,35 +1,35 @@
 [
   {
-    "objectID": "posts/2026-12-04-banners/index.html",
-    "href": "posts/2026-12-04-banners/index.html",
+    "objectID": "posts/2026-12-04-tessellate/index.html",
+    "href": "posts/2026-12-04-tessellate/index.html",
     "title": "tessellate",
     "section": "",
     "text": "I made this blog with Quarto.\nBefore writing anything, I wanted to replace the placeholder pictures and add a banner.\nRather than using existing images, I thought it would be fun to create my own.\nThe idea that came to my mind was to make simple tessellations using the three regular polygons that can tile planes: equilateral triangles, squares, and regular hexagons.\nThis resulted in a small Python package, tessellate.\nThe package makes tessellations of triangles, squares or hexagons and saves them as PNG images.\nFrom the 50 banners I created (scroll down to see all of them), this is my favourite one:\nI like this one in particular for two reasons:\nWhen I looked into where these repeating patches come from, I found something interesting: when a hexagonal tessellation is coloured using four colours, with the rule that no two hexagons sharing an edge can have the same colour, parts of the tessellation (and sometimes the entire remaining tessellation) can be forced into regular repeating patterns, even if the colours are picked at random."
   },
   {
-    "objectID": "posts/2026-12-04-banners/index.html#make-your-own-tessellation",
-    "href": "posts/2026-12-04-banners/index.html#make-your-own-tessellation",
+    "objectID": "posts/2026-12-04-tessellate/index.html#make-your-own-tessellation",
+    "href": "posts/2026-12-04-tessellate/index.html#make-your-own-tessellation",
     "title": "tessellate",
     "section": "Make your own tessellation",
     "text": "Make your own tessellation\nYou don’t need to know Python to use tessellate.\nThe only thing to install is uv, a free tool that sets up Python for you.\nOnce uv is installed, open a terminal:\n\nWindows: open the Start menu, type PowerShell and open it.\nmacOS: open Terminal (press Cmd + Space and type Terminal).\nLinux: open your terminal app, often with Ctrl + Alt + T.\n\nCopy and run the following command:\nuvx --from git+https://github.com/stellaprins/tessellate tessellate\nThe first time, uv downloads tessellate (and Python, if you don’t have it), which takes a moment.\nWhen it’s done, it saves the banner as tessellation.png in the folder your terminal is open in, which is usually your home folder.\nYou will see something like this:\nhexagons: C:\\Users\\you\\tessellation.png\nIt may say triangles or squares instead of hexagons, and the path will be different too depending on which folder you ran the command from."
   },
   {
-    "objectID": "posts/2026-12-04-banners/index.html#install-tessellate",
-    "href": "posts/2026-12-04-banners/index.html#install-tessellate",
+    "objectID": "posts/2026-12-04-tessellate/index.html#install-tessellate",
+    "href": "posts/2026-12-04-tessellate/index.html#install-tessellate",
     "title": "tessellate",
     "section": "Install tessellate",
     "text": "Install tessellate\nIf you want to create more tessellations, you may want to install tessellate.\nIt is easy to install tessellate with uv:\nuv tool install git+https://github.com/stellaprins/tessellate\nAfter installing it, just type tessellate in your terminal to create another image:\ntessellate"
   },
   {
-    "objectID": "posts/2026-12-04-banners/index.html#my-banners",
-    "href": "posts/2026-12-04-banners/index.html#my-banners",
+    "objectID": "posts/2026-12-04-tessellate/index.html#my-banners",
+    "href": "posts/2026-12-04-tessellate/index.html#my-banners",
     "title": "tessellate",
     "section": "My banners",
     "text": "My banners\nThese are the 50 banners I created for this blog."
   },
   {
-    "objectID": "posts/2026-12-04-banners/index.html#a-different-banner-on-every-page",
-    "href": "posts/2026-12-04-banners/index.html#a-different-banner-on-every-page",
+    "objectID": "posts/2026-12-04-tessellate/index.html#a-different-banner-on-every-page",
+    "href": "posts/2026-12-04-tessellate/index.html#a-different-banner-on-every-page",
     "title": "tessellate",
     "section": "A different banner on every page",
     "text": "A different banner on every page\nEvery time you open or reload the home page or a post on this blog, the title banner shows a random tessellation from the 50 above.\nTo do the same on your own Quarto blog, follow the six steps below.\n\n1. Make your banners\nOpen a terminal in your blog’s main folder (the one with _quarto.yml in it) and run:\ntessellate --count 50 --out assets/banners --name banner\nThis makes assets/banners/banner-01.png to assets/banners/banner-50.png. Any number of banners works, and you can add your own PNG images to the folder too.\n\n\n2. Turn on title banners\nAdd this line to posts/_metadata.yml, so every post gets one, and to the top of index.qmd for the home page:\ntitle-block-banner: true\n\n\n3. List the banners automatically\nA web page can’t see what’s in a folder, so it needs a list of the banners. Save this as assets/list-banners.ts:\nconst folder = \"assets/banners\";\n\nconst names = [...Deno.readDirSync(folder)]\n  .map((file) =&gt; file.name)\n  .filter((name) =&gt; name.endsWith(\".png\"))\n  .sort();\n\nDeno.writeTextFileSync(`${folder}/banners.json`, JSON.stringify(names));\nIt writes the names of all PNG files in assets/banners/ to assets/banners/banners.json. You don’t need to install anything to run it. Quarto comes with Deno, which runs this kind of script.\n\n\n4. Add a script that picks a banner\nSave this as assets/random-banner.html:\n&lt;script type=\"module\"&gt;\n  const banner = document.querySelector(\".quarto-title-banner\");\n\n  if (banner) {\n    const root = document.querySelector('meta[name=\"quarto:offset\"]').content;\n    const folder = `${root}assets/banners/`;\n    const names = await fetch(`${folder}banners.json`).then((response) =&gt; response.json());\n    const name = names[Math.floor(Math.random() * names.length)];\n    banner.style.backgroundImage = `url(\"${folder}${name}\")`;\n  }\n&lt;/script&gt;\nIt reads the list, picks a random name and shows that banner. Quarto gives every page a quarto:offset (like ../../) that leads back to your blog’s main folder, so root makes the path work from every page.\n\n\n5. Tell Quarto about the scripts and the banners\nAdd this to _quarto.yml:\nproject:\n  pre-render: assets/list-banners.ts\n  resources:\n    - \"assets/banners/*\"\n\nformat:\n  html:\n    include-after-body: assets/random-banner.html\n\npre-render runs list-banners.ts every time you render, so adding or removing banners just works. See pre and post render.\nresources copies the banners and banners.json into your website. Quarto normally only copies files that a page links to, and it can’t see that the script uses them.\ninclude-after-body puts the banner script at the end of every page. See includes.\n\n\n\n6. Style the banner\nFinally, add this to styles.css. The first rule makes the banner fill the space, and the others put the title on a dark, see-through strip so it stays readable:\n.quarto-title-banner {\n  background-size: cover;\n  background-position: center;\n}\n.quarto-title-banner .quarto-title {\n  background: rgba(0, 0, 0, 0.75);\n  padding: 1rem 1.5rem;\n  border-radius: 6px;\n}\n.quarto-title-banner,\n.quarto-title-banner * {\n  color: #fff !important;\n}\nChange 0.75 to make the strip lighter (lower) or darker (higher)."
@@ -46,6 +46,6 @@
     "href": "index.html",
     "title": "blog",
     "section": "",
-    "text": "tessellate\n\n\n\ngenerative art\n\npython\n\ntutorial\n\n\n\nHow I made the tessellation banners for this blog with Python and how you can make your own. No coding experience required.\n\n\n\n\n\n4 December 2026\n\n\nStella Prins\n\n\n\n\n\nNo matching items"
+    "text": "tessellate\n\n\n\ngenerative art\n\npython\n\ntutorial\n\n\n\nI made the tessellation banners for this blog with Python and will show you how you can make your own. No coding experience required.\n\n\n\n\n\n4 December 2026\n\n\nStella Prins\n\n\n\n\n\nNo matching items"
   }
 ]
