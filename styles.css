@@ -37,7 +37,7 @@ div.quarto-post .listing-categories {
 #quarto-margin-sidebar .quarto-listing-category-title,
 #quarto-margin-sidebar .quarto-listing-category {
   text-transform: uppercase;
-}
+  font-size: 0.8rem;}
 
 /* Banner gallery in the banners post: two columns, showing only the middle third
    of each banner, so the long, thin banners are easier to see. The files stay whole. */
