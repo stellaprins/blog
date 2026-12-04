@@ -4,5 +4,8 @@
 # (see https://quarto.org/docs/projects/code-execution.html#freeze)
 freeze: true
 
+# Show dates as 4 December 2026
+date-format: "D MMMM YYYY"
+
 # Enable banner style title blocks
 title-block-banner: true

@@ -21,6 +21,11 @@
   padding: 0;
 }
 
+/* On the home page, leave a little space between each post's title and its categories */
+div.quarto-post .listing-categories {
+  margin-top: 0.5rem;
+}
+
 /* Banner gallery in the banners post: two columns, showing only the middle third
    of each banner, so the long, thin banners are easier to see. The files stay whole. */
 .banner-gallery {
