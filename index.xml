@@ -1,0 +1,572 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss  xmlns:atom="http://www.w3.org/2005/Atom" 
+      xmlns:media="http://search.yahoo.com/mrss/" 
+      xmlns:content="http://purl.org/rss/1.0/modules/content/" 
+      xmlns:dc="http://purl.org/dc/elements/1.1/" 
+      version="2.0">
+<channel>
+<title>Blog</title>
+<link>https://stellaprins.github.io/blog/</link>
+<atom:link href="https://stellaprins.github.io/blog/index.xml" rel="self" type="application/rss+xml"/>
+<description>Notes on things that interest me.</description>
+<generator>quarto-1.10.18</generator>
+<lastBuildDate>Fri, 04 Dec 2026 00:00:00 GMT</lastBuildDate>
+<item>
+  <title>tessellate</title>
+  <dc:creator>Stella Prins</dc:creator>
+  <link>https://stellaprins.github.io/blog/posts/2026-12-03-banners/</link>
+  <description><![CDATA[ 
+
+
+
+
+
+<p>I made this blog with <a href="https://quarto.org/docs/websites/website-blog.html">Quarto</a>.</p>
+<p>Before writing anything, I wanted to replace the placeholder pictures and add a banner.</p>
+<p>Rather than using existing images, I thought it would be fun to create my own.</p>
+<p>The idea that came to my mind was to make simple tessellations using the three regular polygons that can tile planes: equilateral triangles, squares, and regular hexagons.</p>
+<p>This resulted in a small Python package, <a href="https://stellaprins.github.io/tessellate"><code>tessellate</code></a>.</p>
+<p>The package makes tessellations of triangles, squares or hexagons and saves them as PNG images.</p>
+<p>From the 50 banners I created (scroll down to see all of them), this is my favourite one:</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://stellaprins.github.io/blog/assets/banners/banner-02.png" class="img-fluid figure-img"></p>
+<figcaption>My favourite banner.</figcaption>
+</figure>
+</div>
+<p>I like this one in particular for two reasons:</p>
+<ol type="1">
+<li>Its colour palette. Yellow and blue always work so well together!</li>
+<li>The patches of repeating colouring patterns. These get easier to spot when you zoom out a bit.</li>
+</ol>
+<p>When I looked into where these repeating patches come from, I found something interesting: when a hexagonal tessellation is coloured using four colours, with the rule that no two hexagons sharing an edge can have the same colour, parts of the tessellation (and sometimes the entire remaining tessellation) can be forced into regular repeating patterns, even if the colours are picked at random.</p>
+<section id="make-your-own-tessellation" class="level2">
+<h2 class="anchored" data-anchor-id="make-your-own-tessellation">Make your own tessellation</h2>
+<p>You don’t need to know Python to use <a href="https://stellaprins.github.io/tessellate"><code>tessellate</code></a>.</p>
+<p>The only thing to install is <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>, a free tool that sets up Python for you.</p>
+<p>Once uv is installed, open a terminal:</p>
+<ul>
+<li><strong>Windows:</strong> open the Start menu, type <em>PowerShell</em> and open it.</li>
+<li><strong>macOS:</strong> open <em>Terminal</em> (press Cmd + Space and type <em>Terminal</em>).</li>
+<li><strong>Linux:</strong> open your terminal app, often with Ctrl + Alt + T.</li>
+</ul>
+<p>Copy and run the following command:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><span class="ex" style="color: null;
+background-color: null;
+font-style: inherit;">uvx</span> <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">--from</span> git+https://github.com/stellaprins/tessellate tessellate</span></code></pre></div></div>
+<p>The first time, uv downloads <code>tessellate</code> (and Python, if you don’t have it), which takes a moment.</p>
+<p>When it’s done, it saves the banner as <code>tessellation.png</code> in the folder your terminal is open in, which is usually your home folder.</p>
+<p>You will see something like this:</p>
+<pre class="text"><code>hexagons: C:\Users\you\tessellation.png</code></pre>
+<p>It may say <code>triangles</code> or <code>squares</code> instead of <code>hexagons</code>, and the path will be different too depending on which folder you ran the command from.</p>
+</section>
+<section id="install-tessellate" class="level2">
+<h2 class="anchored" data-anchor-id="install-tessellate">Install tessellate</h2>
+<p>If you want to create more tessellations, you may want to install <code>tessellate</code>.</p>
+<p>It is easy to install <code>tessellate</code> with uv:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3" style="background: #f1f3f5;"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><span class="ex" style="color: null;
+background-color: null;
+font-style: inherit;">uv</span> tool install git+https://github.com/stellaprins/tessellate</span></code></pre></div></div>
+<p>After installing it, just type <code>tessellate</code> in your terminal to create another image:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4" style="background: #f1f3f5;"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><span class="ex" style="color: null;
+background-color: null;
+font-style: inherit;">tessellate</span></span></code></pre></div></div>
+</section>
+<section id="my-banners" class="level2">
+<h2 class="anchored" data-anchor-id="my-banners">My banners</h2>
+<p>These are the 50 banners I created for this blog.</p>
+<div class="banner-gallery" id="banner-gallery"></div>
+<script type="module">
+  const folder = "../../assets/banners/";
+  const names = await fetch(`${folder}banners.json`).then((response) => response.json());
+  const gallery = document.getElementById("banner-gallery");
+
+  for (const name of names) {
+    const img = document.createElement("img");
+    img.src = folder + name;
+    img.alt = "Tessellation banner";
+    gallery.append(img);
+  }
+</script>
+</section>
+<section id="a-different-banner-on-every-page" class="level2">
+<h2 class="anchored" data-anchor-id="a-different-banner-on-every-page">A different banner on every page</h2>
+<p>Every time you open or reload the home page or a post on this blog, the <a href="https://quarto.org/docs/authoring/title-blocks.html#title-banners">title banner</a> shows a random tessellation from the 50 above.</p>
+<p>To do the same on your own Quarto blog, follow the six steps below.</p>
+<section id="make-your-banners" class="level3">
+<h3 class="anchored" data-anchor-id="make-your-banners">1. Make your banners</h3>
+<p>Open a terminal in your blog’s main folder (the one with <code>_quarto.yml</code> in it) and run:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5" style="background: #f1f3f5;"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb5-1"><span class="ex" style="color: null;
+background-color: null;
+font-style: inherit;">tessellate</span> <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">--count</span> 50 <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">--out</span> assets/banners <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">--name</span> banner</span></code></pre></div></div>
+<p>This makes <code>assets/banners/banner-01.png</code> to <code>assets/banners/banner-50.png</code>. Any number of banners works, and you can add your own PNG images to the folder too.</p>
+</section>
+<section id="turn-on-title-banners" class="level3">
+<h3 class="anchored" data-anchor-id="turn-on-title-banners">2. Turn on title banners</h3>
+<p>Add this line to <code>posts/_metadata.yml</code>, so every post gets one, and to the top of <code>index.qmd</code> for the home page:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6" style="background: #f1f3f5;"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb6-1"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">title-block-banner</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">:</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="ch" style="color: #20794D;
+background-color: null;
+font-style: inherit;">true</span></span></code></pre></div></div>
+</section>
+<section id="list-the-banners-automatically" class="level3">
+<h3 class="anchored" data-anchor-id="list-the-banners-automatically">3. List the banners automatically</h3>
+<p>A web page can’t see what’s in a folder, so it needs a list of the banners. Save this as <code>assets/list-banners.ts</code>:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7" style="background: #f1f3f5;"><pre class="sourceCode ts code-with-copy"><code class="sourceCode typescript"><span id="cb7-1"><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">const</span> folder <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"assets/banners"</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span></span>
+<span id="cb7-2"></span>
+<span id="cb7-3"><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">const</span> names <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> [<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">...</span>Deno<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">readDirSync</span>(folder)]</span>
+<span id="cb7-4">  <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">map</span>((file) <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">=&gt;</span> file<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">name</span>)</span>
+<span id="cb7-5">  <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">filter</span>((name) <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">=&gt;</span> name<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">endsWith</span>(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">".png"</span>))</span>
+<span id="cb7-6">  <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">sort</span>()<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span></span>
+<span id="cb7-7"></span>
+<span id="cb7-8">Deno<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">writeTextFileSync</span>(<span class="vs" style="color: #20794D;
+background-color: null;
+font-style: inherit;">`</span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">${</span>folder<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">}</span><span class="vs" style="color: #20794D;
+background-color: null;
+font-style: inherit;">/banners.json`</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">JSON</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">stringify</span>(names))<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span></span></code></pre></div></div>
+<p>It writes the names of all PNG files in <code>assets/banners/</code> to <code>assets/banners/banners.json</code>. You don’t need to install anything to run it. Quarto comes with <a href="https://deno.com/">Deno</a>, which runs this kind of script.</p>
+</section>
+<section id="add-a-script-that-picks-a-banner" class="level3">
+<h3 class="anchored" data-anchor-id="add-a-script-that-picks-a-banner">4. Add a script that picks a banner</h3>
+<p>Save this as <code>assets/random-banner.html</code>:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8" style="background: #f1f3f5;"><pre class="sourceCode html code-with-copy"><code class="sourceCode html"><span id="cb8-1"><span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">&lt;</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">script</span><span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"> type=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"module"</span><span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">&gt;</span></span>
+<span id="cb8-2">  <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">const</span> banner <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">document</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">querySelector</span>(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">".quarto-title-banner"</span>)<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span></span>
+<span id="cb8-3"></span>
+<span id="cb8-4">  <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">if</span> (banner) {</span>
+<span id="cb8-5">    <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">const</span> <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">root</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">document</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">querySelector</span>(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'meta[name="quarto:offset"]'</span>)<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">content</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span></span>
+<span id="cb8-6">    <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">const</span> folder <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="vs" style="color: #20794D;
+background-color: null;
+font-style: inherit;">`</span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">${</span><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">root</span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">}</span><span class="vs" style="color: #20794D;
+background-color: null;
+font-style: inherit;">assets/banners/`</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span></span>
+<span id="cb8-7">    <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">const</span> names <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">await</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">fetch</span>(<span class="vs" style="color: #20794D;
+background-color: null;
+font-style: inherit;">`</span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">${</span>folder<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">}</span><span class="vs" style="color: #20794D;
+background-color: null;
+font-style: inherit;">banners.json`</span>)<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">then</span>((response) <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">=&gt;</span> response<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">json</span>())<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span></span>
+<span id="cb8-8">    <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">const</span> name <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> names[<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">Math</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">floor</span>(<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">Math</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">random</span>() <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> names<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">length</span>)]<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span></span>
+<span id="cb8-9">    banner<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">style</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">backgroundImage</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="vs" style="color: #20794D;
+background-color: null;
+font-style: inherit;">`url("</span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">${</span>folder<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">}${</span>name<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">}</span><span class="vs" style="color: #20794D;
+background-color: null;
+font-style: inherit;">")`</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span></span>
+<span id="cb8-10">  }</span>
+<span id="cb8-11"><span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">&lt;/</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">script</span><span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">&gt;</span></span></code></pre></div></div>
+<p>It reads the list, picks a random name and shows that banner. Quarto gives every page a <code>quarto:offset</code> (like <code>../../</code>) that leads back to your blog’s main folder, so <code>root</code> makes the path work from every page.</p>
+</section>
+<section id="tell-quarto-about-the-scripts-and-the-banners" class="level3">
+<h3 class="anchored" data-anchor-id="tell-quarto-about-the-scripts-and-the-banners">5. Tell Quarto about the scripts and the banners</h3>
+<p>Add this to <code>_quarto.yml</code>:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9" style="background: #f1f3f5;"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb9-1"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">project</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">:</span></span>
+<span id="cb9-2"><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">  </span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">pre-render</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">:</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> assets/list-banners.ts</span></span>
+<span id="cb9-3"><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">  </span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">resources</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">:</span></span>
+<span id="cb9-4"><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">    </span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">-</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"assets/banners/*"</span></span>
+<span id="cb9-5"></span>
+<span id="cb9-6"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">format</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">:</span></span>
+<span id="cb9-7"><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">  </span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">html</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">:</span></span>
+<span id="cb9-8"><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">    </span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">include-after-body</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">:</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> assets/random-banner.html</span></span></code></pre></div></div>
+<ul>
+<li><code>pre-render</code> runs <code>list-banners.ts</code> every time you render, so adding or removing banners just works. See <a href="https://quarto.org/docs/projects/scripts.html#pre-and-post-render">pre and post render</a>.</li>
+<li><code>resources</code> copies the banners and <code>banners.json</code> into your website. Quarto normally only copies files that a page links to, and it can’t see that the script uses them.</li>
+<li><code>include-after-body</code> puts the banner script at the end of every page. See <a href="https://quarto.org/docs/output-formats/html-basics.html#includes">includes</a>.</li>
+</ul>
+</section>
+<section id="style-the-banner" class="level3">
+<h3 class="anchored" data-anchor-id="style-the-banner">6. Style the banner</h3>
+<p>Finally, add this to <code>styles.css</code>. The first rule makes the banner fill the space, and the others put the title on a dark, see-through strip so it stays readable:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10" style="background: #f1f3f5;"><pre class="sourceCode css code-with-copy"><code class="sourceCode css"><span id="cb10-1"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">.quarto-title-banner</span> {</span>
+<span id="cb10-2">  <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">background-size</span><span class="ch" style="color: #20794D;
+background-color: null;
+font-style: inherit;">:</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">cover</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span></span>
+<span id="cb10-3">  <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">background-position</span><span class="ch" style="color: #20794D;
+background-color: null;
+font-style: inherit;">:</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">center</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span></span>
+<span id="cb10-4">}</span>
+<span id="cb10-5"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">.quarto-title-banner</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">.quarto-title</span> {</span>
+<span id="cb10-6">  <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">background</span><span class="ch" style="color: #20794D;
+background-color: null;
+font-style: inherit;">:</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">rgba(</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.75</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">)</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span></span>
+<span id="cb10-7">  <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">padding</span><span class="ch" style="color: #20794D;
+background-color: null;
+font-style: inherit;">:</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span><span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">rem</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1.5</span><span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">rem</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span></span>
+<span id="cb10-8">  <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">border-radius</span><span class="ch" style="color: #20794D;
+background-color: null;
+font-style: inherit;">:</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">6</span><span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">px</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span></span>
+<span id="cb10-9">}</span>
+<span id="cb10-10"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">.quarto-title-banner</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span></span>
+<span id="cb10-11"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">.quarto-title-banner</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> {</span>
+<span id="cb10-12">  <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">color</span><span class="ch" style="color: #20794D;
+background-color: null;
+font-style: inherit;">:</span> <span class="cn" style="color: #8f5902;
+background-color: null;
+font-style: inherit;">#fff</span> <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">!important</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span></span>
+<span id="cb10-13">}</span></code></pre></div></div>
+<p>Change <code>0.75</code> to make the strip lighter (lower) or darker (higher).</p>
+
+
+</section>
+</section>
+
+ ]]></description>
+  <category>generative art</category>
+  <category>python</category>
+  <category>tutorial</category>
+  <guid>https://stellaprins.github.io/blog/posts/2026-12-03-banners/</guid>
+  <pubDate>Fri, 04 Dec 2026 00:00:00 GMT</pubDate>
+  <media:content url="https://stellaprins.github.io/blog/posts/2026-12-03-banners/thumbnail/thumbnail.png" medium="image" type="image/png" height="144" width="144"/>
+</item>
+</channel>
+</rss>

@@ -1,0 +1,36 @@
+/* css styles */
+
+/* The banner image is chosen by assets/random-banner.html.
+   Put the title on a dark strip so it stays readable on any colours. */
+.quarto-title-banner {
+  background-size: cover;
+  background-position: center;
+}
+.quarto-title-banner .quarto-title {
+  background: rgba(0, 0, 0, 0.75);
+  padding: 1rem 1.5rem;
+  border-radius: 6px;
+}
+.quarto-title-banner,
+.quarto-title-banner * {
+  color: #fff !important;
+}
+/* Code in the title (like `tessellate`) would otherwise get a light code background */
+.quarto-title-banner code {
+  background: transparent !important;
+  padding: 0;
+}
+
+/* Banner gallery in the banners post: two columns, showing only the middle third
+   of each banner, so the long, thin banners are easier to see. The files stay whole. */
+.banner-gallery {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem 1rem;
+}
+.banner-gallery img {
+  width: 100%;
+  aspect-ratio: 4 / 1;
+  object-fit: cover;
+  object-position: center;
+}
