@@ -1,0 +1,10 @@
+[project]
+name = "blog"
+version = "0.1.0"
+description = "My Quarto blog"
+requires-python = ">=3.11"
+dependencies = []
+
+[dependency-groups]
+dev = ["ruff", "mypy"]                 # tidy and check the code
+render = ["jupyter", "nbformat"]       # lets Quarto run Python code in posts

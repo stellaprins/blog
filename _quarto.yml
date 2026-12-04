@@ -1,0 +1,28 @@
+project:
+  type: website
+  pre-render: assets/list-banners.ts
+  resources:
+    - "assets/banners/*"
+
+website:
+  description: "A blog built with Quarto"
+  site-url: https://your-website-url.example.com # you must change this appropriately for RSS feeds to work properly
+  title: "blog"
+  navbar:
+    right:
+      - about.qmd
+      - icon: github
+        href: https://github.com/
+      - icon: bluesky
+        href: https://bsky.app/
+format:
+  html:
+    theme:
+      - assets/brite.scss
+      - brand
+      - assets/custom.scss
+    css: styles.css
+    include-after-body: assets/random-banner.html
+
+
+

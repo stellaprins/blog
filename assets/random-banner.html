@@ -1,0 +1,11 @@
+<script type="module">
+  const banner = document.querySelector(".quarto-title-banner");
+
+  if (banner) {
+    const root = document.querySelector('meta[name="quarto:offset"]').content;
+    const folder = `${root}assets/banners/`;
+    const names = await fetch(`${folder}banners.json`).then((response) => response.json());
+    const name = names[Math.floor(Math.random() * names.length)];
+    banner.style.backgroundImage = `url("${folder}${name}")`;
+  }
+</script>

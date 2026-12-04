@@ -1,0 +1,199 @@
+---
+title: "`tessellate`"
+description: "How I made the tessellation banners for this blog with Python and how you can make your own. No coding experience required."
+author: "Stella Prins"
+date: "2026-12-04"
+categories: [generative art, python, tutorial]
+image: "thumbnail/thumbnail.png"
+---
+
+I made this blog with [Quarto](https://quarto.org/docs/websites/website-blog.html). 
+
+Before writing anything, I wanted to replace the placeholder pictures and add a banner.
+
+Rather than using existing images, I thought it would be fun to create my own.
+
+The idea that came to my mind was to make simple tessellations using the three regular polygons that can tile planes: equilateral triangles, squares, and regular hexagons.
+
+This resulted in a small Python package, [`tessellate`](https://stellaprins.github.io/tessellate).
+
+The package makes tessellations of triangles, squares or hexagons and saves them as PNG images.
+
+From the 50 banners I created (scroll down to see all of them), this is my favourite one:
+
+![My favourite banner.](../../assets/banners/banner-02.png)
+
+I like this one in particular for two reasons:
+
+1. Its colour palette. Yellow and blue always work so well together! 
+2. The patches of repeating colouring patterns. These get easier to spot when you zoom out a bit.
+
+When I looked into where these repeating patches come from, I found something interesting: when a hexagonal tessellation is coloured using four colours, with the rule that no two hexagons sharing an edge can have the same colour, parts of the tessellation (and sometimes the entire remaining tessellation) can be forced into regular repeating patterns, even if the colours are picked at random.
+
+## Make your own tessellation
+
+You don't need to know Python to use [`tessellate`](https://stellaprins.github.io/tessellate). 
+
+The only thing to install is [uv](https://docs.astral.sh/uv/getting-started/installation/), a free tool that sets up Python for you.
+
+Once uv is installed, open a terminal:
+
+- **Windows:** open the Start menu, type *PowerShell* and open it.
+- **macOS:** open *Terminal* (press Cmd + Space and type *Terminal*).
+- **Linux:** open your terminal app, often with Ctrl + Alt + T.
+
+Copy and run the following command:
+
+```bash
+uvx --from git+https://github.com/stellaprins/tessellate tessellate
+```
+
+The first time, uv downloads `tessellate` (and Python, if you don't have it), which takes a moment.
+
+When it's done, it saves the banner as `tessellation.png` in the folder your terminal is open in, which is usually your home folder. 
+
+You will see something like this:
+
+```text
+hexagons: C:\Users\you\tessellation.png
+```
+
+It may say `triangles` or `squares` instead of `hexagons`, and the path will be different too depending on which folder you ran the command from.
+
+## Install tessellate
+
+If you want to create more tessellations, you may want to install `tessellate`.
+
+It is easy to install `tessellate` with uv:
+
+```bash
+uv tool install git+https://github.com/stellaprins/tessellate
+```
+
+After installing it, just type `tessellate` in your terminal to create another image:
+
+```bash
+tessellate
+```
+
+## My banners
+
+These are the 50 banners I created for this blog. 
+
+```{=html}
+<div class="banner-gallery" id="banner-gallery"></div>
+<script type="module">
+  const folder = "../../assets/banners/";
+  const names = await fetch(`${folder}banners.json`).then((response) => response.json());
+  const gallery = document.getElementById("banner-gallery");
+
+  for (const name of names) {
+    const img = document.createElement("img");
+    img.src = folder + name;
+    img.alt = "Tessellation banner";
+    gallery.append(img);
+  }
+</script>
+```
+
+## A different banner on every page
+
+Every time you open or reload the home page or a post on this blog, the [title banner](https://quarto.org/docs/authoring/title-blocks.html#title-banners) shows a random tessellation from the 50 above.
+
+To do the same on your own Quarto blog, follow the six steps below.
+
+### 1. Make your banners
+
+Open a terminal in your blog's main folder (the one with `_quarto.yml` in it) and run:
+
+```bash
+tessellate --count 50 --out assets/banners --name banner
+```
+
+This makes `assets/banners/banner-01.png` to `assets/banners/banner-50.png`. Any number of banners works, and you can add your own PNG images to the folder too.
+
+### 2. Turn on title banners
+
+Add this line to `posts/_metadata.yml`, so every post gets one, and to the top of `index.qmd` for the home page:
+
+```yaml
+title-block-banner: true
+```
+
+### 3. List the banners automatically
+
+A web page can't see what's in a folder, so it needs a list of the banners. Save this as `assets/list-banners.ts`:
+
+```ts
+const folder = "assets/banners";
+
+const names = [...Deno.readDirSync(folder)]
+  .map((file) => file.name)
+  .filter((name) => name.endsWith(".png"))
+  .sort();
+
+Deno.writeTextFileSync(`${folder}/banners.json`, JSON.stringify(names));
+```
+
+It writes the names of all PNG files in `assets/banners/` to `assets/banners/banners.json`. You don't need to install anything to run it. Quarto comes with [Deno](https://deno.com/), which runs this kind of script.
+
+### 4. Add a script that picks a banner
+
+Save this as `assets/random-banner.html`:
+
+```html
+<script type="module">
+  const banner = document.querySelector(".quarto-title-banner");
+
+  if (banner) {
+    const root = document.querySelector('meta[name="quarto:offset"]').content;
+    const folder = `${root}assets/banners/`;
+    const names = await fetch(`${folder}banners.json`).then((response) => response.json());
+    const name = names[Math.floor(Math.random() * names.length)];
+    banner.style.backgroundImage = `url("${folder}${name}")`;
+  }
+</script>
+```
+
+It reads the list, picks a random name and shows that banner. Quarto gives every page a `quarto:offset` (like `../../`) that leads back to your blog's main folder, so `root` makes the path work from every page.
+
+### 5. Tell Quarto about the scripts and the banners
+
+Add this to `_quarto.yml`:
+
+```yaml
+project:
+  pre-render: assets/list-banners.ts
+  resources:
+    - "assets/banners/*"
+
+format:
+  html:
+    include-after-body: assets/random-banner.html
+```
+
+- `pre-render` runs `list-banners.ts` every time you render, so adding or removing banners just works. See [pre and post render](https://quarto.org/docs/projects/scripts.html#pre-and-post-render).
+- `resources` copies the banners and `banners.json` into your website. Quarto normally only copies files that a page links to, and it can't see that the script uses them.
+- `include-after-body` puts the banner script at the end of every page. See [includes](https://quarto.org/docs/output-formats/html-basics.html#includes).
+
+### 6. Style the banner
+
+Finally, add this to `styles.css`. The first rule makes the banner fill the space, and the others put the title on a dark, see-through strip so it stays readable:
+
+```css
+.quarto-title-banner {
+  background-size: cover;
+  background-position: center;
+}
+.quarto-title-banner .quarto-title {
+  background: rgba(0, 0, 0, 0.75);
+  padding: 1rem 1.5rem;
+  border-radius: 6px;
+}
+.quarto-title-banner,
+.quarto-title-banner * {
+  color: #fff !important;
+}
+```
+
+Change `0.75` to make the strip lighter (lower) or darker (higher).

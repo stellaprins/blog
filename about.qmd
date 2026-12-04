@@ -1,0 +1,18 @@
+---
+title: "About"
+image: about.png
+about:
+  template: trestles
+  links:
+    - icon: github
+      text: Github
+      href: https://github.com/stellaprins
+    - icon: linkedin
+      text: LinkedIn
+      href: https://linkedin.com/in/stella-prins
+
+---
+
+I am not totally sure what kinds of things I will be sharing here yet. 
+
+Probably I will write about things related to my work as a Research Software Engineer, but possibly I will also write about things that interest me outside of work.
