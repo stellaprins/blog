@@ -21,6 +21,13 @@
   padding: 0;
 }
 
+/* On the home page, show only the banner: hide the title and its dark strip.
+   The title stays in the page, so the browser tab still shows it. */
+.home .quarto-title-banner .quarto-title {
+  background: none;
+  visibility: hidden;
+}
+
 /* On the home page, leave a little space between each post's title and its categories */
 div.quarto-post .listing-categories {
   margin-top: 0.5rem;
