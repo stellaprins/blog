@@ -13,9 +13,6 @@ website:
   navbar:
     right:
       - about.qmd
-      - icon: github
-        href: https://github.com/stellaprins
-        aria-label: GitHub
 
 format:
   html:
