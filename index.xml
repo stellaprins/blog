@@ -91,8 +91,8 @@ font-style: inherit;">tessellate</span></span></code></pre></div></div>
   }
 </script>
 </section>
-<section id="a-different-banner-on-every-page" class="level2">
-<h2 class="anchored" data-anchor-id="a-different-banner-on-every-page">A different banner on every page</h2>
+<section id="a-new-banner-every-time-the-page-loads" class="level2">
+<h2 class="anchored" data-anchor-id="a-new-banner-every-time-the-page-loads">A new banner every time the page loads</h2>
 <p>Every time you open or reload the home page or a post on this blog, the <a href="https://quarto.org/docs/authoring/title-blocks.html#title-banners">title banner</a> shows a random tessellation from the 50 above.</p>
 <p>To do the same on your own Quarto blog, follow the six steps below.</p>
 <section id="make-your-banners" class="level3">
