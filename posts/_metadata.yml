@@ -9,3 +9,7 @@ date-format: "D MMMM YYYY"
 
 # Enable banner style title blocks
 title-block-banner: true
+
+# Show a table of contents on the left of each post
+toc: true
+toc-location: left
