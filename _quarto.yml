@@ -20,4 +20,5 @@ format:
       - assets/brite.scss
       - assets/custom.scss
     css: styles.css
+    include-in-header: assets/goat.html
     include-after-body: assets/random-banner.html
