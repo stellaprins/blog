@@ -96,7 +96,7 @@ These are the 50 banners I created for this blog.
 </script>
 ```
 
-## A different banner on every page
+## A new banner every time the page loads
 
 Every time you open or reload the home page or a post on this blog, the [title banner](https://quarto.org/docs/authoring/title-blocks.html#title-banners) shows a random tessellation from the 50 above.
 
