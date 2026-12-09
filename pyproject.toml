@@ -6,5 +6,5 @@ requires-python = ">=3.11"
 dependencies = []
 
 [dependency-groups]
-dev = ["ruff", "mypy"]                 # tidy and check the code
-render = ["jupyter", "nbformat"]       # lets Quarto run Python code in posts
+dev = ["ruff", "mypy"]                
+render = ["jupyter", "nbformat"]       

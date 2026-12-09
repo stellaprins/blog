@@ -6,7 +6,6 @@ listing:
   sort: "date desc"
   date-format: "D MMMM YYYY"
   type: default
-  image-height: 150px
   categories: true
   sort-ui: false
   filter-ui: false

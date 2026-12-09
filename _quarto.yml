@@ -10,6 +10,7 @@ website:
   site-url: https://stellaprins.github.io/blog/
   repo-url: https://github.com/stellaprins/blog
   open-graph: true
+  draft-mode: unlinked
   navbar:
     right:
       - about.qmd
