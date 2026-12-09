@@ -1,8 +1,9 @@
 # options specified here will apply to all posts in this folder
 
-# freeze computational output, but re-run a post's code when its source changes
+# never run a post's code when rendering the whole site; reuse its output in _freeze/
+# (build-blog-post.ps1 runs a post's code in the post's own environment)
 # (see https://quarto.org/docs/projects/code-execution.html#freeze)
-freeze: auto
+freeze: true
 
 # Show figures as plain images with captions in notebook (.ipynb) versions of posts
 filters:
