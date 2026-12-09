@@ -10,7 +10,840 @@
 <atom:link href="https://stellaprins.github.io/blog/index.xml" rel="self" type="application/rss+xml"/>
 <description>Notes on things that interest me.</description>
 <generator>quarto-1.10.18</generator>
-<lastBuildDate>Fri, 04 Dec 2026 00:00:00 GMT</lastBuildDate>
+<lastBuildDate>Wed, 09 Dec 2026 00:00:00 GMT</lastBuildDate>
+<item>
+  <title>Linear Regression with scikit-learn: Predicting Penguin Body Mass from Flipper Length</title>
+  <dc:creator>Stella Prins</dc:creator>
+  <link>https://stellaprins.github.io/blog/posts/2026-12-07-penguins-linear-regression/</link>
+  <description><![CDATA[ 
+
+
+
+
+
+<p>I am currently learning about machine learning with <a href="https://scikit-learn.org/">scikit-learn</a> (<code>sklearn</code>), an open-source Python package that supports supervised and unsupervised machine learning.</p>
+<p>The practical scikit-learn exercises I have done focused on stock market data. Which… I guess… is not the most interesting of topics to me (that is an understatement).</p>
+<p>Here I apply what I have learned about scikit-learn to data on penguins.</p>
+<p>🐧🐧🐧</p>
+<p>The Palmer Penguins dataset contains data on 344 penguins collected in the Palmer Archipelago, Antarctica <span class="citation" data-cites="gorman2014">[1]</span>.</p>
+<p>The penguins belong to three species: Adélie <span class="citation" data-cites="lter-adelie">[2]</span>, Chinstrap <span class="citation" data-cites="lter-chinstrap">[3]</span> and Gentoo <span class="citation" data-cites="lter-gentoo">[4]</span>.</p>
+<div class="quarto-figure quarto-figure-left">
+<figure class="figure">
+<p><img src="https://stellaprins.github.io/blog/posts/2026-12-07-penguins-linear-regression/images/jean-wimmerlin-jNHKHND7F9E-unsplash.jpg" class="img-fluid figure-img" style="width:60.0%"></p>
+<figcaption><strong>Adélie.</strong> Together with Emperor penguins, Adélie penguins are the only penguins that exclusively live on the Antarctic continent <span class="citation" data-cites="ukaht2025">[5]</span>. Photo by <a href="https://unsplash.com/@jwimmerli?utm_source=unsplash&amp;utm_medium=referral&amp;utm_content=creditCopyText">jean wimmerlin</a> on <a href="https://unsplash.com/photos/a-penguin-standing-on-top-of-a-pile-of-snow-jNHKHND7F9E?utm_source=unsplash&amp;utm_medium=referral&amp;utm_content=creditCopyText">Unsplash</a></figcaption>
+</figure>
+</div>
+<div class="quarto-figure quarto-figure-left">
+<figure class="figure">
+<p><img src="https://stellaprins.github.io/blog/posts/2026-12-07-penguins-linear-regression/images/derek-oyen-3Xd5j9-drDA-unsplash.jpg" class="img-fluid figure-img" style="width:60.0%"></p>
+<figcaption><strong>Chinstrap.</strong> A 2023 study found that nesting Chinstrap penguins take more than 10,000 mini naps a day, each lasting about 4 seconds <span class="citation" data-cites="libourel2023">[6]</span>. Photo by <a href="https://unsplash.com/@goosegrease?utm_source=unsplash&amp;utm_medium=referral&amp;utm_content=creditCopyText">Derek Oyen</a> on <a href="https://unsplash.com/photos/penguins-on-snow-covered-fields-during-daytime-3Xd5j9-drDA?utm_source=unsplash&amp;utm_medium=referral&amp;utm_content=creditCopyText">Unsplash</a></figcaption>
+</figure>
+</div>
+<div class="quarto-figure quarto-figure-left">
+<figure class="figure">
+<p><img src="https://stellaprins.github.io/blog/posts/2026-12-07-penguins-linear-regression/images/cornelius-ventures-Ak81Vc-kCf4-unsplash.jpg" class="img-fluid figure-img" style="width:60.0%"></p>
+<figcaption><strong>Gentoo.</strong> Gentoo penguins are the fastest swimming birds, with a maximum burst speed of about 36 km/h <span class="citation" data-cites="guinness-gentoo">[7]</span>. Photo by <a href="https://unsplash.com/@corneliusventures?utm_source=unsplash&amp;utm_medium=referral&amp;utm_content=creditCopyText">Cornelius Ventures</a> on <a href="https://unsplash.com/photos/white-and-black-penguin-on-snow-covered-ground-during-daytime-Ak81Vc-kCf4?utm_source=unsplash&amp;utm_medium=referral&amp;utm_content=creditCopyText">Unsplash</a></figcaption>
+</figure>
+</div>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Run the code yourself
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>This post is also available as a <a href="2026-12-09-penguins-linear-regression.ipynb">Jupyter notebook</a>. To run it, you need <code>palmerpenguins</code>, <code>scikit-learn</code>, <code>matplotlib</code> and <code>jupyter</code>.</p>
+<p>Install them with your preferred package manager. I use <a href="https://docs.astral.sh/uv/">uv</a>.</p>
+<p>Put the notebook in a folder of its own to keep things tidy (its Python environment will be created in a <code>.venv</code> folder next to it).</p>
+<p>Then, from that folder:</p>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="os">
+<ul class="nav nav-tabs"><li class="nav-item"><a class="nav-link active" id="tabset-1-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-1" aria-controls="tabset-1-1" aria-selected="true" href="">macOS/Linux</a></li><li class="nav-item"><a class="nav-link" id="tabset-1-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-2" aria-controls="tabset-1-2" aria-selected="false" href="">Windows</a></li></ul>
+<div class="tab-content" data-group="os">
+<div id="tabset-1-1" class="tab-pane active" aria-labelledby="tabset-1-1-tab">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># Create a virtual environment in .venv</span></span>
+<span id="cb1-2"><span class="ex" style="color: null;
+background-color: null;
+font-style: inherit;">uv</span> venv</span>
+<span id="cb1-3"></span>
+<span id="cb1-4"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># Activate it</span></span>
+<span id="cb1-5"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">source</span> .venv/bin/activate</span>
+<span id="cb1-6"></span>
+<span id="cb1-7"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># Install the packages</span></span>
+<span id="cb1-8"><span class="ex" style="color: null;
+background-color: null;
+font-style: inherit;">uv</span> pip install palmerpenguins scikit-learn matplotlib jupyter</span>
+<span id="cb1-9"></span>
+<span id="cb1-10"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># Open the notebook</span></span>
+<span id="cb1-11"><span class="ex" style="color: null;
+background-color: null;
+font-style: inherit;">jupyter</span> lab 2026-12-09-penguins-linear-regression.ipynb</span></code></pre></div></div>
+</div>
+<div id="tabset-1-2" class="tab-pane" aria-labelledby="tabset-1-2-tab">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2" style="background: #f1f3f5;"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb2-1"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># Create a virtual environment in .venv</span></span>
+<span id="cb2-2">uv venv</span>
+<span id="cb2-3"></span>
+<span id="cb2-4"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># Activate it</span></span>
+<span id="cb2-5"><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">venv</span>\Scripts\activate</span>
+<span id="cb2-6"></span>
+<span id="cb2-7"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># Install the packages</span></span>
+<span id="cb2-8">uv pip install palmerpenguins scikit-learn matplotlib jupyter</span>
+<span id="cb2-9"></span>
+<span id="cb2-10"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># Open the notebook</span></span>
+<span id="cb2-11">jupyter lab <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2026</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">12</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">09</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span>penguins-linear-regression<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">ipynb</span></span></code></pre></div></div>
+</div>
+</div>
+</div>
+<p>Next time you want to open the notebook, only follow the steps to activate the environment from that folder and open the notebook.</p>
+</div>
+</div>
+<section id="a-first-look-at-the-data" class="level2">
+<h2 class="anchored" data-anchor-id="a-first-look-at-the-data">A first look at the data</h2>
+<p>Allison Horst, Alison Hill and Kristen Gorman first made the dataset available as the R package <code>palmerpenguins</code> <span class="citation" data-cites="horst2020">[8]</span>. There is now also a <a href="https://pypi.org/project/palmerpenguins">Python version</a>, which loads the dataset as a pandas DataFrame:</p>
+<div id="5dae695f" class="cell" data-execution_count="1">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">from</span> palmerpenguins <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> load_penguins</span>
+<span id="cb3-2"></span>
+<span id="cb3-3">penguins <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> load_penguins()</span></code></pre></div></div>
+</div>
+<p><code>info()</code> gives an overview of the columns, their data types and how many values each column has:</p>
+<div id="dbcd9fac" class="cell" data-execution_count="2">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1">penguins.info()</span></code></pre></div></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>&lt;class 'pandas.DataFrame'&gt;
+RangeIndex: 344 entries, 0 to 343
+Data columns (total 8 columns):
+ #   Column             Non-Null Count  Dtype  
+---  ------             --------------  -----  
+ 0   species            344 non-null    str    
+ 1   island             344 non-null    str    
+ 2   bill_length_mm     342 non-null    float64
+ 3   bill_depth_mm      342 non-null    float64
+ 4   flipper_length_mm  342 non-null    float64
+ 5   body_mass_g        342 non-null    float64
+ 6   sex                333 non-null    str    
+ 7   year               344 non-null    int64  
+dtypes: float64(4), int64(1), str(3)
+memory usage: 21.6 KB</code></pre>
+</div>
+</div>
+<p>The overview shows there are 344 penguins and eight columns:</p>
+<ul>
+<li>four float columns in millimetres or grams: <code>bill_length_mm</code>, <code>bill_depth_mm</code>, <code>flipper_length_mm</code> and <code>body_mass_g</code></li>
+<li>three text columns: <code>species</code>, <code>island</code> and <code>sex</code></li>
+<li>one integer column: <code>year</code></li>
+</ul>
+<p>The “Non-Null Count” column shows that a few values are missing:</p>
+<ul>
+<li><code>bill_length_mm</code>, <code>bill_depth_mm</code>, <code>flipper_length_mm</code> and <code>body_mass_g</code> are each missing for two rows</li>
+<li><code>sex</code> is missing for eleven rows</li>
+</ul>
+</section>
+<section id="features-and-target" class="level2">
+<h2 class="anchored" data-anchor-id="features-and-target">Features and target</h2>
+<p>Weighing a penguin in the field is probably harder than measuring the length of its flipper. So, a model that is able to estimate body mass from a flipper length measurement could be useful.</p>
+<p>To build this model, the first step is to define the <strong>features</strong> and the <strong>target</strong>. These machine learning terms correspond to the independent and dependent variables in statistics.</p>
+<p>A feature is a measurable property or characteristic that a model uses as input to make a prediction <span class="citation" data-cites="wiki-feature">[9]</span>. The target is what the model tries to predict.</p>
+<p>In this example, the feature is flipper length (<code>flipper_length_mm</code>) and the target is body mass (<code>body_mass_g</code>).</p>
+<p>In scikit-learn, the features go in <code>X</code> and the target goes in <code>y</code>.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Note
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>The capital <code>X</code> looks a bit odd. Python variable names are normally in all lowercase <code>snake_case</code> format (<a href="https://peps.python.org/pep-0008/#function-and-variable-names">PEP 8</a>).</p>
+<p>However, the scikit-learn <a href="https://scikit-learn.org/stable/glossary.html#term-X">glossary</a> tells us that the <code>X</code> follows the maths convention of using capital letters for matrices. <code>y</code> is lowercase because it is a vector.</p>
+</div>
+</div>
+<p>Fitting a linear regression model with scikit-learn on data that contains missing values gives an error.</p>
+<p>This is why we select the two columns we need, drop the rows without measurements, and put the feature in <code>X</code> and the target in <code>y</code>:</p>
+<div id="218955c5" class="cell" data-execution_count="3">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1">penguins_subset <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> penguins[[<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"flipper_length_mm"</span>, <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"body_mass_g"</span>]].dropna()</span>
+<span id="cb6-2"></span>
+<span id="cb6-3"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># scikit-learn expects features as a matrix (2D), even with only one feature.</span></span>
+<span id="cb6-4"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># Passing a list of column names returns a 2D DataFrame.</span></span>
+<span id="cb6-5">X <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> penguins_subset[[<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"flipper_length_mm"</span>]]</span>
+<span id="cb6-6"></span>
+<span id="cb6-7"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># The target should be a vector (1D).</span></span>
+<span id="cb6-8"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># Passing a single column name returns a 1D Series.</span></span>
+<span id="cb6-9">y <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> penguins_subset[<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"body_mass_g"</span>]</span></code></pre></div></div>
+</div>
+</section>
+<section id="the-linear-regression-model" class="level2">
+<h2 class="anchored" data-anchor-id="the-linear-regression-model">The linear regression model</h2>
+<p>With one feature, linear regression fits a straight line. With two features it fits a flat plane, and with more features a hyperplane.</p>
+<p>Here we have one feature, so the model is a straight line:</p>
+<p><img src="https://latex.codecogs.com/png.latex?y%20=%20%5Cbeta_0%20+%20%5Cbeta_1%20X_1%20+%20%5Cepsilon"></p>
+<ul>
+<li><img src="https://latex.codecogs.com/png.latex?y"> is the target (body mass).</li>
+<li><img src="https://latex.codecogs.com/png.latex?X_1"> is the feature (flipper length).</li>
+<li><img src="https://latex.codecogs.com/png.latex?%5Cbeta_0"> is the intercept, where the line crosses the y-axis (the body mass for a flipper length of zero).</li>
+<li><img src="https://latex.codecogs.com/png.latex?%5Cbeta_1"> is the slope (the change in body mass per millimetre of flipper).</li>
+<li><img src="https://latex.codecogs.com/png.latex?%5Cepsilon"> is the error (the part of body mass that flipper length doesn’t explain).</li>
+</ul>
+<p>We don’t know the true <img src="https://latex.codecogs.com/png.latex?%5Cbeta_0"> and <img src="https://latex.codecogs.com/png.latex?%5Cbeta_1">, so we estimate them from the data. The estimates are written <img src="https://latex.codecogs.com/png.latex?%5Chat%7B%5Cbeta%7D_0"> and <img src="https://latex.codecogs.com/png.latex?%5Chat%7B%5Cbeta%7D_1">, and the predicted body mass is <img src="https://latex.codecogs.com/png.latex?%5Chat%7By%7D%20=%20%5Chat%7B%5Cbeta%7D_0%20+%20%5Chat%7B%5Cbeta%7D_1%20X_1">.</p>
+<p>The differences between the actual and the predicted body mass, <img src="https://latex.codecogs.com/png.latex?y%20-%20%5Chat%7By%7D">, are the residuals. They are our estimates of the errors.</p>
+<p>Least squares chooses the <img src="https://latex.codecogs.com/png.latex?%5Chat%7B%5Cbeta%7D_0"> and <img src="https://latex.codecogs.com/png.latex?%5Chat%7B%5Cbeta%7D_1"> that make the sum of the squared residuals as small as possible.</p>
+<p>With one feature, there is a formula for this, where <img src="https://latex.codecogs.com/png.latex?x_i"> and <img src="https://latex.codecogs.com/png.latex?y_i"> are the flipper length and body mass of penguin <img src="https://latex.codecogs.com/png.latex?i">:</p>
+<p><img src="https://latex.codecogs.com/png.latex?%5Chat%7B%5Cbeta%7D_1%20=%20%5Cfrac%7B%5Csum%20(x_i%20-%20%5Cbar%7Bx%7D)(y_i%20-%20%5Cbar%7By%7D)%7D%7B%5Csum%20(x_i%20-%20%5Cbar%7Bx%7D)%5E2%7D%20%5Cqquad%20%5Chat%7B%5Cbeta%7D_0%20=%20%5Cbar%7By%7D%20-%20%5Chat%7B%5Cbeta%7D_1%20%5Cbar%7Bx%7D"></p>
+</section>
+<section id="checking-the-assumptions" class="level2">
+<h2 class="anchored" data-anchor-id="checking-the-assumptions">Checking the assumptions</h2>
+<p>The assumptions are the same as in statistics:</p>
+<ol type="1">
+<li><strong>Linearity:</strong> the relationship between the feature and the target is linear.</li>
+<li><strong>Independence of errors:</strong> the residuals are independent of each other.</li>
+<li><strong>Homoscedasticity:</strong> the spread of the residuals is the same for all values of the feature.</li>
+<li><strong>No multicollinearity:</strong> the features are not strongly correlated with each other.</li>
+<li><strong>Normality of errors:</strong> the residuals are normally distributed.</li>
+</ol>
+<p>Most of these are checked with the residuals, so we first fit a straight line to all the penguins with scikit-learn:</p>
+<div id="bbf23713" class="cell" data-execution_count="4">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">from</span> sklearn.linear_model <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> LinearRegression</span>
+<span id="cb7-2"></span>
+<span id="cb7-3">line <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> LinearRegression().fit(X, y)</span>
+<span id="cb7-4">fitted <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> line.predict(X)</span>
+<span id="cb7-5">residuals_all <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> y <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> fitted</span></code></pre></div></div>
+</div>
+<section id="linearity" class="level3">
+<h3 class="anchored" data-anchor-id="linearity">1. Linearity</h3>
+<div id="1cf30a09" class="cell" data-execution_count="5">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> matplotlib.pyplot <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">as</span> plt</span>
+<span id="cb8-2"></span>
+<span id="cb8-3">plt.scatter(X, y, alpha<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.4</span>)</span>
+<span id="cb8-4">plt.plot(X, fitted, color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"black"</span>)</span>
+<span id="cb8-5">plt.xlabel(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Flipper length (mm)"</span>)</span>
+<span id="cb8-6">plt.ylabel(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Body mass (g)"</span>)</span>
+<span id="cb8-7">plt.show()</span></code></pre></div></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="https://stellaprins.github.io/blog/posts/2026-12-07-penguins-linear-regression/index_files/figure-html/cell-6-output-1.png" width="602" height="431" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The relationship appears approximately linear, with body mass increasing as flipper length increases. There are no obvious signs of non-linearity, suggesting that a simple linear regression model may be a reasonable starting point.</p>
+</section>
+<section id="independence-of-errors" class="level3">
+<h3 class="anchored" data-anchor-id="independence-of-errors">2. Independence of errors</h3>
+<p>The error for one penguin should tell us nothing about the error for another. If, for example, the same penguin is measured more than once, there is a dependency of the errors of these measurements.</p>
+<p>If there is more food on one island, for example, the penguins living there might all be a bit heavier than the model predicts for their flipper length.</p>
+<p>Whether the errors are independent depends on how the data were collected, so it can’t be checked from flipper length and body mass alone. The island column at least allows a rough check. This shows the average residual (in grams) for each species on each island:</p>
+<div id="981efdcc" class="cell" data-execution_count="6">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1">residuals_all.groupby([penguins[<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"species"</span>], penguins[<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"island"</span>]]).mean().<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">round</span>()</span></code></pre></div></div>
+<div class="cell-output cell-output-display" data-execution_count="6">
+<pre><code>species    island   
+Adelie     Biscoe       110.0
+           Dream         42.0
+           Torgersen    -12.0
+Chinstrap  Dream       -216.0
+Gentoo     Biscoe        66.0
+Name: body_mass_g, dtype: float64</code></pre>
+</div>
+</div>
+<p>Over all penguins, those on Biscoe are on average a bit heavier than the model predicts for their flipper length, and those on Dream a little bit lighter. But that seems to come from the species living on each island: Chinstraps only live on Dream, and Gentoos only on Biscoe.</p>
+<p>Adélie penguins live on all three islands, and they weigh about the same on each (~ 3.7 kilograms on average).</p>
+<p>There is less variation in errors between islands compared to how much individual penguins vary.</p>
+<p>So, for penguins of the same species, there is no sign that the error for one penguin tells us anything about the error for another penguin on the same island.</p>
+<p>Species is a different matter. The model doesn’t know which species a penguin belongs to, and Chinstraps are on average about 200 grams lighter than it predicts.</p>
+<p>So the errors are not fully independent. Penguins of the same species tend to deviate from the model in the same direction.</p>
+</section>
+<section id="homoscedasticity" class="level3">
+<h3 class="anchored" data-anchor-id="homoscedasticity">3. Homoscedasticity</h3>
+<p>The spread of the residuals should be the same for all predictions. This is called homoscedasticity or homogeneity of variance. When the spread changes, the residuals are heteroscedastic <span class="citation" data-cites="wiki-homoscedasticity">[10]</span>.</p>
+<p>Plotting the residuals against the predicted values shows whether the spread changes:</p>
+<div id="a1daae99" class="cell" data-execution_count="7">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1">plt.scatter(fitted, residuals_all, alpha<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.4</span>)</span>
+<span id="cb11-2">plt.axhline(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>, color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"grey"</span>)</span>
+<span id="cb11-3">plt.xlabel(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Predicted body mass (g)"</span>)</span>
+<span id="cb11-4">plt.ylabel(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Residual (g)"</span>)</span>
+<span id="cb11-5">plt.show()</span></code></pre></div></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="https://stellaprins.github.io/blog/posts/2026-12-07-penguins-linear-regression/index_files/figure-html/cell-8-output-1.png" width="614" height="431" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The spread of the residuals is roughly the same for small and large predictions. A funnel shape, with the residuals spreading out as the predictions get larger, would be a sign of heteroscedasticity (heterogeneity of variance).</p>
+</section>
+<section id="no-multicollinearity" class="level3">
+<h3 class="anchored" data-anchor-id="no-multicollinearity">4. No multicollinearity</h3>
+<p>When a model has several features, they should not be strongly correlated with each other. If they are, the model can’t tell which feature is responsible for the effect on the target, and the coefficients become unreliable.</p>
+<p>Here we use only one feature, so this does not apply.</p>
+</section>
+<section id="normality-of-errors" class="level3">
+<h3 class="anchored" data-anchor-id="normality-of-errors">5. Normality of errors</h3>
+<p>The residuals should be normally distributed.</p>
+<p>A Q-Q (quantile-quantile) plot compares them with a normal distribution <span class="citation" data-cites="wiki-qq-plot">[11]</span>.</p>
+<p>It sorts the residuals from smallest to largest and plots each one against the value you would expect at the same position in a normal distribution.</p>
+<p>If the residuals are normal, the points lie on the line.</p>
+<div id="8e1ad897" class="cell" data-execution_count="8">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">from</span> scipy <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> stats</span>
+<span id="cb12-2"></span>
+<span id="cb12-3">stats.probplot(residuals_all, plot<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>plt)</span>
+<span id="cb12-4">plt.show()</span></code></pre></div></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="https://stellaprins.github.io/blog/posts/2026-12-07-penguins-linear-regression/index_files/figure-html/cell-9-output-1.png" width="614" height="451" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The points lie close to the line, so the residuals look close enough to normally distributed.</p>
+</section>
+</section>
+<section id="training-and-test-sets" class="level2">
+<h2 class="anchored" data-anchor-id="training-and-test-sets">Training and test sets</h2>
+<p>We are interested in creating a model that is able to make good predictions based on new, unseen data. Testing the model on the data it was fitted on would make it look better than it is.</p>
+<p>For this reason we split the data in two sets:</p>
+<ul>
+<li><strong>Training data</strong> (<code>X_train</code> and <code>y_train</code>) used to fit the model.</li>
+<li><strong>Test data</strong> (<code>X_test</code> and <code>y_test</code>) used to evaluate how well the model performs.</li>
+</ul>
+<p>By default, <code>train_test_split</code> keeps 25% for testing. You can change this with <code>test_size</code>, for example <code>test_size=0.2</code> for 20%. Setting <code>random_state</code> makes the split the same every time:</p>
+<div id="893f08a5" class="cell" data-execution_count="9">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">from</span> sklearn.model_selection <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> train_test_split</span>
+<span id="cb13-2"></span>
+<span id="cb13-3">X_train, X_test, y_train, y_test <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> train_test_split(</span>
+<span id="cb13-4">    X, y, random_state<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span></span>
+<span id="cb13-5">)</span></code></pre></div></div>
+</div>
+</section>
+<section id="fitting-the-model" class="level2">
+<h2 class="anchored" data-anchor-id="fitting-the-model">Fitting the model</h2>
+<p>We fit the model to the training data, first with the least squares formula from above, in NumPy:</p>
+<div id="52f35ac0" class="cell" data-execution_count="10">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> numpy <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">as</span> np</span>
+<span id="cb14-2"></span>
+<span id="cb14-3">x_np <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> X_train[<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"flipper_length_mm"</span>].to_numpy()</span>
+<span id="cb14-4">y_np <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> y_train.to_numpy()</span>
+<span id="cb14-5"></span>
+<span id="cb14-6">b1 <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> ((x_np <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> x_np.mean()) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> (y_np <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> y_np.mean())).<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">sum</span>() <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> ((x_np <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> x_np.mean()) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">**</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>).<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">sum</span>()</span>
+<span id="cb14-7">b0 <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> y_np.mean() <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> b1 <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> x_np.mean()</span>
+<span id="cb14-8"></span>
+<span id="cb14-9"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"Intercept: </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>b0<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.2f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"</span>)</span>
+<span id="cb14-10"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"Slope: </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>b1<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.2f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"</span>)</span></code></pre></div></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Intercept: -5703.70
+Slope: 49.32</code></pre>
+</div>
+</div>
+<p>Then with scikit-learn:</p>
+<div id="6ec5c2ff" class="cell" data-execution_count="11">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># Create a linear regression model (not fitted yet).</span></span>
+<span id="cb16-2"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># LinearRegression uses ordinary least squares</span></span>
+<span id="cb16-3">model <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> LinearRegression()</span>
+<span id="cb16-4"></span>
+<span id="cb16-5"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># Fit the model</span></span>
+<span id="cb16-6">model.fit(X_train, y_train)</span>
+<span id="cb16-7"></span>
+<span id="cb16-8"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># Attributes ending in _ are learned from the data during fitting</span></span>
+<span id="cb16-9"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># (see https://scikit-learn.org/stable/glossary.html#term-attributes)</span></span>
+<span id="cb16-10"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"Intercept: </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>model<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span>intercept_<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.2f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"</span>)</span>
+<span id="cb16-11"></span>
+<span id="cb16-12"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># coef_ is an array with a slope for each feature; [0] takes our only one</span></span>
+<span id="cb16-13"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"Slope: </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>model<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span>coef_[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>]<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.2f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"</span>)  </span></code></pre></div></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Intercept: -5703.70
+Slope: 49.32</code></pre>
+</div>
+</div>
+<p>The slope shows that for each extra millimetre of flipper, body mass increases by about 50 grams.</p>
+<p>The intercept tells us where the regression line crosses the y-axis. In this case, it corresponds to a predicted body mass of −5704 grams for a flipper length of zero, which does not make much sense. This illustrates why we should be cautious when extrapolating beyond the range of the observed data (172 to 231 mm in our example).</p>
+<p>Plotting the fitted line over the training penguins:</p>
+<div id="9f630a61" class="cell" data-execution_count="12">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1">plt.scatter(</span>
+<span id="cb18-2">    X_train[<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"flipper_length_mm"</span>], y_train,</span>
+<span id="cb18-3">    alpha<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.3</span>, label<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Penguins in training data"</span></span>
+<span id="cb18-4">)</span>
+<span id="cb18-5"></span>
+<span id="cb18-6"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># Use scikit-learn's predict() method to obtain fitted values</span></span>
+<span id="cb18-7">plt.plot(</span>
+<span id="cb18-8">    X_train[<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"flipper_length_mm"</span>],</span>
+<span id="cb18-9">    model.predict(X_train), </span>
+<span id="cb18-10">    color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"black"</span>, label<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Fitted line"</span></span>
+<span id="cb18-11">)</span>
+<span id="cb18-12"></span>
+<span id="cb18-13">plt.xlabel(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Flipper length (mm)"</span>)</span>
+<span id="cb18-14">plt.ylabel(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Body mass (g)"</span>)</span>
+<span id="cb18-15">plt.legend()</span>
+<span id="cb18-16">plt.show()</span></code></pre></div></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="https://stellaprins.github.io/blog/posts/2026-12-07-penguins-linear-regression/index_files/figure-html/cell-13-output-1.png" width="602" height="431" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>There are different ways to fit a linear model. <code>LinearRegression</code> minimises the squared errors, but <code>QuantileRegressor</code> minimises the absolute errors instead.</p>
+<p>Ridge and Lasso regression still use squared errors, but add a penalty that keeps the slopes small. This is called <strong>regularisation</strong>, and it mainly helps when a model has many features. For these penguins, with only one feature, all of these give almost the same line, so <code>LinearRegression</code> works fine here.</p>
+</section>
+<section id="evaluating-the-model" class="level2">
+<h2 class="anchored" data-anchor-id="evaluating-the-model">Evaluating the model</h2>
+<p>Now that we have fitted our linear regression model, we want to evaluate how well it predicts the body mass of penguins it has not seen before. To do this, we generate predictions for the test set (<code>y_pred</code>) and compare them with the actual body mass values (<code>y_test</code>).</p>
+<div id="5e7c3ea3" class="cell" data-execution_count="13">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1">y_pred <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> model.predict(X_test)</span>
+<span id="cb19-2"></span>
+<span id="cb19-3">flipper <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> X_test[<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"flipper_length_mm"</span>]</span>
+<span id="cb19-4"></span>
+<span id="cb19-5">plt.vlines(flipper, y_test, y_pred, color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"grey"</span>, linewidth<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.8</span>, linestyles<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">":"</span>, label<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Errors"</span>)</span>
+<span id="cb19-6">plt.scatter(flipper, y_test, alpha<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.5</span>, label<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Actual body mass"</span>)</span>
+<span id="cb19-7">plt.scatter(flipper, y_pred, color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"tab:orange"</span>, s<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">15</span>, label<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Predicted body mass"</span>)</span>
+<span id="cb19-8">plt.xlabel(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Flipper length (mm)"</span>)</span>
+<span id="cb19-9">plt.ylabel(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Body mass (g)"</span>)</span>
+<span id="cb19-10">plt.legend()</span>
+<span id="cb19-11">plt.show()</span></code></pre></div></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="https://stellaprins.github.io/blog/posts/2026-12-07-penguins-linear-regression/index_files/figure-html/cell-14-output-1.png" width="602" height="431" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>There are different ways to measure how far off the predictions are:</p>
+<ul>
+<li><strong>Mean absolute error (MAE):</strong> the average absolute difference between the predicted and the actual body mass, in grams.</li>
+<li><strong>Mean squared error (MSE):</strong> the average of the squared differences. Squaring makes large errors count much more than small ones.</li>
+<li><strong>Root mean squared error (RMSE):</strong> This does the same as the MSE with the only difference that it takes the square root at the end. This brings the result back to grams, so it can be compared with the MAE, but large errors still count more.</li>
+</ul>
+<p><img src="https://latex.codecogs.com/png.latex?R%5E2">, also known as the coefficient of determination, measures how much of the variation in the target variable the model explains.</p>
+<ul>
+<li>An <img src="https://latex.codecogs.com/png.latex?R%5E2"> of 1 means that the model predicts perfectly.</li>
+<li>An <img src="https://latex.codecogs.com/png.latex?R%5E2"> of 0 means that the model performs no better than predicting the mean of the observed target values.</li>
+<li>A negative <img src="https://latex.codecogs.com/png.latex?R%5E2"> means that the model performs worse than the mean of the observed target values.</li>
+</ul>
+<div id="f47196f5" class="cell" data-execution_count="14">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb20-1"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">from</span> sklearn.metrics <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> mean_absolute_error, mean_squared_error, root_mean_squared_error, r2_score</span>
+<span id="cb20-2"></span>
+<span id="cb20-3"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"R-squared: </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>r2_score(y_test, y_pred)<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.2f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"</span>)</span>
+<span id="cb20-4"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"MAE: </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>mean_absolute_error(y_test, y_pred)<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.0f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"</span>)</span>
+<span id="cb20-5"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"MSE: </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>mean_squared_error(y_test, y_pred)<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.0f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"</span>)</span>
+<span id="cb20-6"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"RMSE: </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>root_mean_squared_error(y_test, y_pred)<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.0f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"</span>)</span></code></pre></div></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>R-squared: 0.74
+MAE: 307
+MSE: 159712
+RMSE: 400</code></pre>
+</div>
+</div>
+<p>On the test set, <img src="https://latex.codecogs.com/png.latex?R%5E2"> is 0.74, so flipper length explains about 74% of the differences in body mass.</p>
+<p>The MAE is 307 grams, so on average the predicted body mass is about 300 grams off. The MSE is in grams squared, which is hard to interpret on its own, so the RMSE is easier to use. The RMSE (400 grams) is higher than the MAE (307 grams). This is because squaring gives large errors more weight (a few penguins are predicted badly, up to about 1 kilogram off).</p>
+<p>If being far off for one penguin is worse than being a little off for many, the RMSE is the better measure for model performance.</p>
+</section>
+<section id="what-makes-this-machine-learning" class="level2">
+<h2 class="anchored" data-anchor-id="what-makes-this-machine-learning">What makes this machine learning?</h2>
+<p>The model in this post is an ordinary least squares linear regression, the same method as is used in statistics.</p>
+<p>What differs is the goal: inference in statistics, prediction in machine learning.</p>
+<p>In statistics, linear regression is used to understand the relationship between variables: how much heavier is a penguin for each extra millimetre of flipper, and how certain can we be about that? The second question is answered through statistical inference using a hypothesis test. The null hypothesis is that the slope is zero, meaning that flipper length tells us nothing about body mass. The p-value is the probability of finding a slope at least as far from zero as ours if the null hypothesis were true. If the p-value is below a chosen significance level (usually 0.05), we reject the null hypothesis and infer that there is a statistically significant linear relationship between the variables.</p>
+<p>In machine learning, the focus is on how well the model predicts the target for new data. <code>LinearRegression</code> in scikit-learn doesn’t report p-values or confidence intervals. Instead, we split the data into a training and a test set, and judge the model’s predictive performance on the test set.</p>
+<p>With one feature, all the model learns are the two linear regression coefficients, the intercept (<img src="https://latex.codecogs.com/png.latex?%5Chat%7B%5Cbeta%7D_0">) and the slope (<img src="https://latex.codecogs.com/png.latex?%5Chat%7B%5Cbeta%7D_1">).</p>
+<p>The value of machine learning becomes more apparent in more complex situations, where we have lots of features, non-linear relationships, and interactions between variables.</p>
+<p>Machine learning also puts less emphasis on the assumptions we checked at the start. They matter mainly for interpretation: a model can still predict well when some of them are violated.</p>
+</section>
+<section id="references" class="level2">
+
+
+
+
+</section>
+
+<div id="quarto-appendix" class="default"><section class="quarto-appendix-contents" id="quarto-bibliography"><h2 class="anchored quarto-appendix-heading">References</h2><div id="refs" class="references csl-bib-body" data-entry-spacing="0">
+<div id="ref-gorman2014" class="csl-entry">
+<div class="csl-left-margin">[1] </div><div class="csl-right-inline">K. B. Gorman, T. D. Williams, and W. R. Fraser, <span>“Ecological sexual dimorphism and environmental variability within a community of <span>Antarctic</span> penguins (genus <span><em>Pygoscelis</em></span>),”</span> <em>PLoS ONE</em>, vol. 9, no. 3, p. e90081, 2014, doi: <a href="https://doi.org/10.1371/journal.pone.0090081">10.1371/journal.pone.0090081</a>.</div>
+</div>
+<div id="ref-lter-adelie" class="csl-entry">
+<div class="csl-left-margin">[2] </div><div class="csl-right-inline">Palmer Station Antarctica LTER and K. Gorman, <span>“Structural size measurements and isotopic signatures of foraging among adult male and female <span>Adélie</span> penguins (<span><em>Pygoscelis adeliae</em></span>) nesting along the <span>Palmer Archipelago</span> near <span>Palmer Station</span>, 2007-2009.”</span> Environmental Data Initiative, 2020. doi: <a href="https://doi.org/10.6073/pasta/98b16d7d563f265cb52372c8ca99e60f">10.6073/pasta/98b16d7d563f265cb52372c8ca99e60f</a>.</div>
+</div>
+<div id="ref-lter-chinstrap" class="csl-entry">
+<div class="csl-left-margin">[3] </div><div class="csl-right-inline">Palmer Station Antarctica LTER and K. Gorman, <span>“Structural size measurements and isotopic signatures of foraging among adult male and female <span>Chinstrap</span> penguin (<span><em>Pygoscelis antarcticus</em></span>) nesting along the <span>Palmer Archipelago</span> near <span>Palmer Station</span>, 2007-2009.”</span> Environmental Data Initiative, 2020. doi: <a href="https://doi.org/10.6073/pasta/c14dfcfada8ea13a17536e73eb6fbe9e">10.6073/pasta/c14dfcfada8ea13a17536e73eb6fbe9e</a>.</div>
+</div>
+<div id="ref-lter-gentoo" class="csl-entry">
+<div class="csl-left-margin">[4] </div><div class="csl-right-inline">Palmer Station Antarctica LTER and K. Gorman, <span>“Structural size measurements and isotopic signatures of foraging among adult male and female <span>Gentoo</span> penguin (<span><em>Pygoscelis papua</em></span>) nesting along the <span>Palmer Archipelago</span> near <span>Palmer Station</span>, 2007-2009.”</span> Environmental Data Initiative, 2020. doi: <a href="https://doi.org/10.6073/pasta/7fca67fb28d56ee2ffa3d9370ebda689">10.6073/pasta/7fca67fb28d56ee2ffa3d9370ebda689</a>.</div>
+</div>
+<div id="ref-ukaht2025" class="csl-entry">
+<div class="csl-left-margin">[5] </div><div class="csl-right-inline">P. Watson, <span>“Which species of penguin actually live in <span>Antarctica</span>?”</span> UK Antarctic Heritage Trust, Aug. 2025. Accessed: Dec. 07, 2026. [Online]. Available: <a href="https://ukaht.org/latest-news/which-species-of-penguin-actually-live-in-antarctica/">https://ukaht.org/latest-news/which-species-of-penguin-actually-live-in-antarctica/</a></div>
+</div>
+<div id="ref-libourel2023" class="csl-entry">
+<div class="csl-left-margin">[6] </div><div class="csl-right-inline">P.-A. Libourel <em>et al.</em>, <span>“Nesting chinstrap penguins accrue large quantities of sleep through seconds-long microsleeps,”</span> <em>Science</em>, vol. 382, no. 6674, pp. 1026–1031, 2023, doi: <a href="https://doi.org/10.1126/science.adh0771">10.1126/science.adh0771</a>.</div>
+</div>
+<div id="ref-guinness-gentoo" class="csl-entry">
+<div class="csl-left-margin">[7] </div><div class="csl-right-inline">Guinness World Records, <span>“Fastest bird swimmer.”</span> Guinness World Records. Accessed: Dec. 07, 2026. [Online]. Available: <a href="https://www.guinnessworldrecords.com/world-records/70933-fastest-bird-swimmer">https://www.guinnessworldrecords.com/world-records/70933-fastest-bird-swimmer</a></div>
+</div>
+<div id="ref-horst2020" class="csl-entry">
+<div class="csl-left-margin">[8] </div><div class="csl-right-inline">A. M. Horst, A. P. Hill, and K. B. Gorman, <em><span class="nocase">palmerpenguins</span>: <span>Palmer Archipelago</span> (<span>Antarctica</span>) penguin data</em>. 2020. doi: <a href="https://doi.org/10.5281/zenodo.3960218">10.5281/zenodo.3960218</a>.</div>
+</div>
+<div id="ref-wiki-feature" class="csl-entry">
+<div class="csl-left-margin">[9] </div><div class="csl-right-inline">Wikipedia contributors, <span>“Feature (machine learning).”</span> Wikipedia. Accessed: Dec. 07, 2026. [Online]. Available: <a href="https://en.wikipedia.org/wiki/Feature_(machine_learning)">https://en.wikipedia.org/wiki/Feature_(machine_learning)</a></div>
+</div>
+<div id="ref-wiki-homoscedasticity" class="csl-entry">
+<div class="csl-left-margin">[10] </div><div class="csl-right-inline">Wikipedia contributors, <span>“Homoscedasticity and heteroscedasticity.”</span> Wikipedia. Accessed: Dec. 07, 2026. [Online]. Available: <a href="https://en.wikipedia.org/wiki/Homoscedasticity_and_heteroscedasticity">https://en.wikipedia.org/wiki/Homoscedasticity_and_heteroscedasticity</a></div>
+</div>
+<div id="ref-wiki-qq-plot" class="csl-entry">
+<div class="csl-left-margin">[11] </div><div class="csl-right-inline">Wikipedia contributors, <span>“<span>Q–Q</span> plot.”</span> Wikipedia. Accessed: Dec. 07, 2026. [Online]. Available: <a href="https://en.wikipedia.org/wiki/Q–Q_plot">https://en.wikipedia.org/wiki/Q–Q_plot</a></div>
+</div>
+</div></section></div> ]]></description>
+  <category>python</category>
+  <category>scikit-learn</category>
+  <category>machine learning</category>
+  <category>tutorial</category>
+  <guid>https://stellaprins.github.io/blog/posts/2026-12-07-penguins-linear-regression/</guid>
+  <pubDate>Wed, 09 Dec 2026 00:00:00 GMT</pubDate>
+  <media:content url="https://stellaprins.github.io/blog/posts/2026-12-07-penguins-linear-regression/images/cornelius-ventures-Ak81Vc-kCf4-unsplash.jpg" medium="image" type="image/jpeg"/>
+</item>
 <item>
   <title>tessellate</title>
   <dc:creator>Stella Prins</dc:creator>

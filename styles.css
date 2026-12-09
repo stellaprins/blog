@@ -33,6 +33,23 @@ div.quarto-post .listing-categories {
   margin-top: 0.5rem;
 }
 
+/* Give every post's image on the home page the same 3:2 shape, on wide and
+   narrow screens, cropping it to fill that shape.
+   (!important overrides any height Quarto sets on the image itself.) */
+div.quarto-post .thumbnail img {
+  height: auto !important;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+
+/* On narrow screens Quarto puts the image below the text at full width.
+   Keep it from getting very large there. */
+@media (max-width: 767.98px) {
+  div.quarto-post .thumbnail img {
+    max-width: 400px;
+  }
+}
+
 /* Home page categories: heading and categories in capitals */
 #quarto-margin-sidebar .quarto-listing-category-title,
 #quarto-margin-sidebar .quarto-listing-category {
