@@ -33,55 +33,38 @@ The penguins belong to three species: Adélie [@lter-adelie], Chinstrap [@lter-c
 
 ![**Gentoo.** Gentoo penguins are the fastest swimming birds, with a maximum burst speed of about 36 km/h [@guinness-gentoo]. Photo by [Cornelius Ventures](https://unsplash.com/@corneliusventures?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText) on [Unsplash](https://unsplash.com/photos/white-and-black-penguin-on-snow-covered-ground-during-daytime-Ak81Vc-kCf4?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText)](images/cornelius-ventures-Ak81Vc-kCf4-unsplash.jpg){width="60%"}
 
-:::: {.content-visible when-format="html"}
-::: {.callout-tip}
 ## Run the code yourself
 
-This post is also available as a [Jupyter notebook](2026-12-09-penguins-linear-regression.ipynb). To run it, you need `palmerpenguins`, `scikit-learn`, `matplotlib` and `jupyter`. 
+This post is also available as a [Jupyter notebook](2026-12-09-penguins-linear-regression.ipynb).
 
-Install them with your preferred package manager. I use [uv](https://docs.astral.sh/uv/).
+To run it on your own, you'll need [uv](https://docs.astral.sh/uv/).
 
-Put the notebook in a folder of its own to keep things tidy (its Python environment will be created in a `.venv` folder next to it). 
+Save the notebook in a folder of its own to keep things tidy. 
 
-Then, from that folder:
+Open a terminal and navigate to the folder with the notebook.
 
-::: {.panel-tabset group="os"}
-### macOS/Linux
+### Create environment
 
 ```bash
-# Create a virtual environment in .venv
+# Create a virtual environment
 uv venv
 
-# Activate it
-source .venv/bin/activate
-
-# Install the packages
-uv pip install palmerpenguins scikit-learn matplotlib jupyter
-
-# Open the notebook
-jupyter lab 2026-12-09-penguins-linear-regression.ipynb
+# Install the required packages
+uv pip install palmerpenguins scikit-learn matplotlib jupyterlab
 ```
 
-### Windows
+The Python environment and its packages are stored in a local
+`.venv` folder.
 
-```powershell
-# Create a virtual environment in .venv
-uv venv
+### Open the notebook
 
-# Activate it
-.venv\Scripts\activate
-
-# Install the packages
-uv pip install palmerpenguins scikit-learn matplotlib jupyter
-
-# Open the notebook
-jupyter lab 2026-12-09-penguins-linear-regression.ipynb
+```bash
+uv run jupyter lab 2026-12-09-penguins-linear-regression.ipynb
 ```
-:::
 
-Next time you want to open the notebook, only follow the steps to activate the environment from that folder and open the notebook.
-:::
-::::
+To reopen the notebook another time, simply open a terminal in
+the same folder and repeat the command above. You don't need to
+create the environment or install the packages again.
 
 ## A first look at the data
 
