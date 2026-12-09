@@ -306,7 +306,7 @@ window.Quarto = {
 </div>
 <section id="run-the-code-yourself" class="level2">
 <h2 class="anchored" data-anchor-id="run-the-code-yourself">Run the code yourself</h2>
-<p>This post is also available as a <a href="2026-12-09-penguins-linear-regression.ipynb">Jupyter notebook</a>.</p>
+<p>This post is also available as a <a href="2026-12-09-penguins-linear-regression.ipynb" download="2026-12-09-penguins-linear-regression.ipynb">Jupyter notebook</a>.</p>
 <p>To run it on your own machine, you need to set up a Python environment. My favourite environment manager is <a href="https://docs.astral.sh/uv/">uv</a> so that is what I use in the instructions below. You can also use another tool, such as <a href="https://docs.conda.io">conda</a>.</p>
 <p>Save the notebook in a folder of its own to keep things tidy.</p>
 <p>Open a terminal and navigate to the folder with the notebook.</p>
@@ -324,13 +324,13 @@ window.Quarto = {
 <section id="a-first-look-at-the-data" class="level2">
 <h2 class="anchored" data-anchor-id="a-first-look-at-the-data">A first look at the data</h2>
 <p>Allison Horst, Alison Hill and Kristen Gorman first made the dataset available as the R package <code>palmerpenguins</code> <span class="citation" data-cites="horst2020"><a href="#ref-horst2020" role="doc-biblioref">[8]</a></span>. There is now also a <a href="https://pypi.org/project/palmerpenguins">Python version</a>, which loads the dataset as a pandas DataFrame:</p>
-<div id="47e450ba" class="cell" data-execution_count="1">
+<div id="bceb321b" class="cell" data-execution_count="1">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> palmerpenguins <span class="im">import</span> load_penguins</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>penguins <span class="op">=</span> load_penguins()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><code>info()</code> gives an overview of the columns, their data types and how many values each column has:</p>
-<div id="326ec114" class="cell" data-execution_count="2">
+<div id="4bb18386" class="cell" data-execution_count="2">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>penguins.info()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>&lt;class 'pandas.DataFrame'&gt;
@@ -385,7 +385,7 @@ Note
 </div>
 <p>Fitting a linear regression model with scikit-learn on data that contains missing values gives an error.</p>
 <p>This is why we select the two columns we need, drop the rows without measurements, and put the feature in <code>X</code> and the target in <code>y</code>:</p>
-<div id="15621f56" class="cell" data-execution_count="3">
+<div id="d5f4fac0" class="cell" data-execution_count="3">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>penguins_subset <span class="op">=</span> penguins[[<span class="st">"flipper_length_mm"</span>, <span class="st">"body_mass_g"</span>]].dropna()</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="co"># scikit-learn expects features as a matrix (2D), even with only one feature.</span></span>
@@ -426,7 +426,7 @@ Note
 <li><strong>Normality of errors:</strong> the residuals are normally distributed.</li>
 </ol>
 <p>Most of these are checked with the residuals, so we first fit a straight line to all the penguins with scikit-learn:</p>
-<div id="7a42fbf8" class="cell" data-execution_count="4">
+<div id="3c6eb153" class="cell" data-execution_count="4">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.linear_model <span class="im">import</span> LinearRegression</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>line <span class="op">=</span> LinearRegression().fit(X, y)</span>
@@ -435,7 +435,7 @@ Note
 </div>
 <section id="linearity" class="level3">
 <h3 class="anchored" data-anchor-id="linearity">1. Linearity</h3>
-<div id="ef1dbb7c" class="cell" data-execution_count="5">
+<div id="212611a7" class="cell" data-execution_count="5">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>plt.scatter(X, y, alpha<span class="op">=</span><span class="fl">0.4</span>)</span>
@@ -458,7 +458,7 @@ Note
 <p>The error for one penguin should tell us nothing about the error for another. If, for example, the same penguin is measured more than once, there is a dependency of the errors of these measurements.</p>
 <p>If there is more food on one island, for example, the penguins living there might all be a bit heavier than the model predicts for their flipper length.</p>
 <p>Whether the errors are independent depends on how the data were collected, so it can’t be checked from flipper length and body mass alone. The island column at least allows a rough check. This shows the average residual (in grams) for each species on each island:</p>
-<div id="560a748f" class="cell" data-execution_count="6">
+<div id="762dbcc9" class="cell" data-execution_count="6">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>residuals_all.groupby([penguins[<span class="st">"species"</span>], penguins[<span class="st">"island"</span>]]).mean().<span class="bu">round</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-display" data-execution_count="20">
 <pre><code>species    island   
@@ -481,7 +481,7 @@ Name: body_mass_g, dtype: float64</code></pre>
 <h3 class="anchored" data-anchor-id="homoscedasticity">3. Homoscedasticity</h3>
 <p>The spread of the residuals should be the same for all predictions. This is called homoscedasticity or homogeneity of variance. When the spread changes, the residuals are heteroscedastic <span class="citation" data-cites="wiki-homoscedasticity"><a href="#ref-wiki-homoscedasticity" role="doc-biblioref">[10]</a></span>.</p>
 <p>Plotting the residuals against the predicted values shows whether the spread changes:</p>
-<div id="4bc544e8" class="cell" data-execution_count="7">
+<div id="131cb3a9" class="cell" data-execution_count="7">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>plt.scatter(fitted, residuals_all, alpha<span class="op">=</span><span class="fl">0.4</span>)</span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>plt.axhline(<span class="dv">0</span>, color<span class="op">=</span><span class="st">"grey"</span>)</span>
 <span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>plt.xlabel(<span class="st">"Predicted body mass (g)"</span>)</span>
@@ -508,7 +508,7 @@ Name: body_mass_g, dtype: float64</code></pre>
 <p>A Q-Q (quantile-quantile) plot compares them with a normal distribution <span class="citation" data-cites="wiki-qq-plot"><a href="#ref-wiki-qq-plot" role="doc-biblioref">[11]</a></span>.</p>
 <p>It sorts the residuals from smallest to largest and plots each one against the value you would expect at the same position in a normal distribution.</p>
 <p>If the residuals are normal, the points lie on the line.</p>
-<div id="8d2480f7" class="cell" data-execution_count="8">
+<div id="d401271e" class="cell" data-execution_count="8">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> scipy <span class="im">import</span> stats</span>
 <span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>stats.probplot(residuals_all, plot<span class="op">=</span>plt)</span>
@@ -533,7 +533,7 @@ Name: body_mass_g, dtype: float64</code></pre>
 <li><strong>Test data</strong> (<code>X_test</code> and <code>y_test</code>) used to evaluate how well the model performs.</li>
 </ul>
 <p>By default, <code>train_test_split</code> keeps 25% for testing. You can change this with <code>test_size</code>, for example <code>test_size=0.2</code> for 20%. Setting <code>random_state</code> makes the split the same every time:</p>
-<div id="81aa6fc0" class="cell" data-execution_count="9">
+<div id="faf61d4f" class="cell" data-execution_count="9">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.model_selection <span class="im">import</span> train_test_split</span>
 <span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>X_train, X_test, y_train, y_test <span class="op">=</span> train_test_split(</span>
@@ -544,7 +544,7 @@ Name: body_mass_g, dtype: float64</code></pre>
 <section id="fitting-the-model" class="level2">
 <h2 class="anchored" data-anchor-id="fitting-the-model">Fitting the model</h2>
 <p>We fit the model to the training data, first with the least squares formula from above, in NumPy:</p>
-<div id="292793aa" class="cell" data-execution_count="10">
+<div id="ff45c37e" class="cell" data-execution_count="10">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
 <span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>x_np <span class="op">=</span> X_train[<span class="st">"flipper_length_mm"</span>].to_numpy()</span>
@@ -561,7 +561,7 @@ Slope: 49.32</code></pre>
 </div>
 </div>
 <p>Then with scikit-learn:</p>
-<div id="0252508c" class="cell" data-execution_count="11">
+<div id="24194671" class="cell" data-execution_count="11">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Create a linear regression model (not fitted yet).</span></span>
 <span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="co"># LinearRegression uses ordinary least squares</span></span>
 <span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> LinearRegression()</span>
@@ -583,7 +583,7 @@ Slope: 49.32</code></pre>
 <p>The slope shows that for each extra millimetre of flipper, body mass increases by about 50 grams.</p>
 <p>The intercept tells us where the regression line crosses the y-axis. In this case, it corresponds to a predicted body mass of −5704 grams for a flipper length of zero, which does not make much sense. This illustrates why we should be cautious when extrapolating beyond the range of the observed data (172 to 231 mm in our example).</p>
 <p>Plotting the fitted line over the training penguins:</p>
-<div id="d9488be9" class="cell" data-execution_count="12">
+<div id="749b2573" class="cell" data-execution_count="12">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>plt.scatter(</span>
 <span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>    X_train[<span class="st">"flipper_length_mm"</span>], y_train,</span>
 <span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>    alpha<span class="op">=</span><span class="fl">0.3</span>, label<span class="op">=</span><span class="st">"Penguins in training data"</span></span>
@@ -614,7 +614,7 @@ Slope: 49.32</code></pre>
 <section id="evaluating-the-model" class="level2">
 <h2 class="anchored" data-anchor-id="evaluating-the-model">Evaluating the model</h2>
 <p>Now that we have fitted our linear regression model, we want to evaluate how well it predicts the body mass of penguins it has not seen before. To do this, we generate predictions for the test set (<code>y_pred</code>) and compare them with the actual body mass values (<code>y_test</code>).</p>
-<div id="e9842f49" class="cell" data-execution_count="13">
+<div id="9c0cfcf8" class="cell" data-execution_count="13">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>y_pred <span class="op">=</span> model.predict(X_test)</span>
 <span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>flipper <span class="op">=</span> X_test[<span class="st">"flipper_length_mm"</span>]</span>
@@ -646,7 +646,7 @@ Slope: 49.32</code></pre>
 <li>An <span class="math inline">\(R^2\)</span> of 0 means that the model performs no better than predicting the mean of the observed target values.</li>
 <li>A negative <span class="math inline">\(R^2\)</span> means that the model performs worse than the mean of the observed target values.</li>
 </ul>
-<div id="469553cd" class="cell" data-execution_count="14">
+<div id="4c0fc9b4" class="cell" data-execution_count="14">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.metrics <span class="im">import</span> mean_absolute_error, mean_squared_error, root_mean_squared_error, r2_score</span>
 <span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"R-squared: </span><span class="sc">{</span>r2_score(y_test, y_pred)<span class="sc">:.2f}</span><span class="ss">"</span>)</span>
