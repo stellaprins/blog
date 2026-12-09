@@ -11,6 +11,8 @@ format:
   html: default
   ipynb:
     output-file: 2026-12-09-penguins-linear-regression.ipynb
+    execute:
+      enabled: false  # readers run the notebook themselves
 ---
 
 I am currently learning about machine learning with [scikit-learn](https://scikit-learn.org/) (`sklearn`), an open-source Python package that supports supervised and unsupervised machine learning. 
