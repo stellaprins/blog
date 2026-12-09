@@ -37,7 +37,7 @@ The penguins belong to three species: Adélie [@lter-adelie], Chinstrap [@lter-c
 
 ## Run the code yourself
 
-This post is also available as a [Jupyter notebook](2026-12-09-penguins-linear-regression.ipynb).
+This post is also available as a [Jupyter notebook](2026-12-09-penguins-linear-regression.ipynb){download="2026-12-09-penguins-linear-regression.ipynb"}.
 
 To run it on your own machine, you need to set up a Python environment. My favourite environment manager is [uv](https://docs.astral.sh/uv/) so that is what I use in the instructions below. You can also use another tool, such as [conda](https://docs.conda.io).
 
