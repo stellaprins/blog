@@ -2,6 +2,8 @@
 title: "Linear Regression with scikit-learn: Predicting Penguin Body Mass from Flipper Length"
 description: "Here I use scikit-learn to predict a penguin's body mass from the length of its flipper, and check how well the model does on penguins it hasn't seen."
 date: "2026-12-09"
+aliases:
+  - /posts/2026-12-07-penguins-linear-regression/
 categories: [python, scikit-learn, machine learning, tutorial]
 image: images/cornelius-ventures-Ak81Vc-kCf4-unsplash.jpg
 bibliography: references.bib
@@ -37,7 +39,7 @@ The penguins belong to three species: Adélie [@lter-adelie], Chinstrap [@lter-c
 
 This post is also available as a [Jupyter notebook](2026-12-09-penguins-linear-regression.ipynb).
 
-To run it on your own, you'll need [uv](https://docs.astral.sh/uv/).
+To run it on your own machine, you need to set up a Python environment. My favourite environment manager is [uv](https://docs.astral.sh/uv/) so that is what I use in the instructions below. You can also use another tool, such as [conda](https://docs.conda.io).
 
 Save the notebook in a folder of its own to keep things tidy. 
 
@@ -46,15 +48,9 @@ Open a terminal and navigate to the folder with the notebook.
 ### Create environment
 
 ```bash
-# Create a virtual environment
 uv venv
-
-# Install the required packages
 uv pip install palmerpenguins scikit-learn matplotlib jupyterlab
 ```
-
-The Python environment and its packages are stored in a local
-`.venv` folder.
 
 ### Open the notebook
 
@@ -62,9 +58,7 @@ The Python environment and its packages are stored in a local
 uv run jupyter lab 2026-12-09-penguins-linear-regression.ipynb
 ```
 
-To reopen the notebook another time, simply open a terminal in
-the same folder and repeat the command above. You don't need to
-create the environment or install the packages again.
+To reopen the notebook another time, simply open a terminal in the same folder and repeat the command above. You don't need to create the environment or install the packages again.
 
 ## A first look at the data
 
