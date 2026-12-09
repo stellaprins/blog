@@ -108,7 +108,7 @@ The "Non-Null Count" column shows that a few values are missing:
 - `bill_length_mm`, `bill_depth_mm`, `flipper_length_mm` and `body_mass_g` are each missing for two rows
 - `sex` is missing for eleven rows
 
-## Predicting body mass based on flipper length
+## Predicting body mass based on flipper length with linear regression
 
 Weighing a penguin in the field is probably harder than measuring the length of its flipper. So, a model that is able to estimate body mass from a flipper length measurement could be useful.
 
@@ -243,7 +243,7 @@ plt.show()
 
 The points lie close to the line, so the residuals look close enough to normally distributed.
 
-## Splitting into training and test sets
+### Splitting into training and test sets
 
 We are interested in creating a model that is able to make good predictions based on new, unseen data. Testing the model on the data it was fitted on would make it look better than it is. 
 
@@ -262,7 +262,7 @@ X_train, X_test, y_train, y_test = train_test_split(
 )
 ```
 
-## Fitting the model
+### Fitting the model
 
 With one feature, linear regression fits a straight line. With two features it fits a flat plane, and with more features a hyperplane.
 
