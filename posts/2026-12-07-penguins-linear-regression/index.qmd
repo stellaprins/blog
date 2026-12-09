@@ -108,7 +108,7 @@ The "Non-Null Count" column shows that a few values are missing:
 - `bill_length_mm`, `bill_depth_mm`, `flipper_length_mm` and `body_mass_g` are each missing for two rows
 - `sex` is missing for eleven rows
 
-## Predicting body mass based on flipper length with linear regression
+## Features and target
 
 Weighing a penguin in the field is probably harder than measuring the length of its flipper. So, a model that is able to estimate body mass from a flipper length measurement could be useful.
 
@@ -126,8 +126,6 @@ The capital `X` looks a bit odd. Python variable names are normally in all lower
 However, the scikit-learn [glossary](https://scikit-learn.org/stable/glossary.html#term-X) tells us that the `X` follows the maths convention of using capital letters for matrices. `y` is lowercase because it is a vector.
 :::
 
-### Missing values
-
 Fitting a linear regression model with scikit-learn on data that contains missing values gives an error.
 
 This is why we select the two columns we need, drop the rows without measurements, and put the feature in `X` and the target in `y`:
@@ -144,7 +142,31 @@ X = penguins_subset[["flipper_length_mm"]]
 y = penguins_subset["body_mass_g"]
 ```
 
-### Checking assumptions
+## The linear regression model
+
+With one feature, linear regression fits a straight line. With two features it fits a flat plane, and with more features a hyperplane.
+
+Here we have one feature, so the model is a straight line:
+
+$$y = \beta_0 + \beta_1 X_1 + \epsilon$$
+
+- $y$ is the target (body mass).
+- $X_1$ is the feature (flipper length).
+- $\beta_0$ is the intercept, where the line crosses the y-axis (the body mass for a flipper length of zero).
+- $\beta_1$ is the slope (the change in body mass per millimetre of flipper).
+- $\epsilon$ is the error (the part of body mass that flipper length doesn't explain).
+
+We don't know the true $\beta_0$ and $\beta_1$, so we estimate them from the data. The estimates are written $\hat{\beta}_0$ and $\hat{\beta}_1$, and the predicted body mass is $\hat{y} = \hat{\beta}_0 + \hat{\beta}_1 X_1$.
+
+The differences between the actual and the predicted body mass, $y - \hat{y}$, are the residuals. They are our estimates of the errors.
+
+Least squares chooses the $\hat{\beta}_0$ and $\hat{\beta}_1$ that make the sum of the squared residuals as small as possible.
+
+With one feature, there is a formula for this, where $x_i$ and $y_i$ are the flipper length and body mass of penguin $i$:
+
+$$\hat{\beta}_1 = \frac{\sum (x_i - \bar{x})(y_i - \bar{y})}{\sum (x_i - \bar{x})^2} \qquad \hat{\beta}_0 = \bar{y} - \hat{\beta}_1 \bar{x}$$
+
+## Checking the assumptions
 
 The assumptions are the same as in statistics:
 
@@ -164,7 +186,7 @@ fitted = line.predict(X)
 residuals_all = y - fitted
 ```
 
-#### 1. Linearity
+### 1. Linearity
 
 ```{python}
 import matplotlib.pyplot as plt
@@ -178,7 +200,7 @@ plt.show()
 
 The relationship appears approximately linear, with body mass increasing as flipper length increases. There are no obvious signs of non-linearity, suggesting that a simple linear regression model may be a reasonable starting point.
 
-#### 2. Independence of errors
+### 2. Independence of errors
 
 The error for one penguin should tell us nothing about the error for another. If, for example, the same penguin is measured more than once, there is a dependency of the errors of these measurements. 
 
@@ -202,7 +224,7 @@ Species is a different matter. The model doesn't know which species a penguin be
 
 So the errors are not fully independent. Penguins of the same species tend to deviate from the model in the same direction.
 
-#### 3. Homoscedasticity
+### 3. Homoscedasticity
 
 The spread of the residuals should be the same for all predictions. This is called homoscedasticity or homogeneity of variance. When the spread changes, the residuals are heteroscedastic [@wiki-homoscedasticity]. 
 
@@ -218,13 +240,13 @@ plt.show()
 
 The spread of the residuals is roughly the same for small and large predictions. A funnel shape, with the residuals spreading out as the predictions get larger, would be a sign of heteroscedasticity (heterogeneity of variance).
 
-#### 4. No multicollinearity
+### 4. No multicollinearity
 
 When a model has several features, they should not be strongly correlated with each other. If they are, the model can't tell which feature is responsible for the effect on the target, and the coefficients become unreliable.
 
 Here we use only one feature, so this does not apply.
 
-#### 5. Normality of errors
+### 5. Normality of errors
 
 The residuals should be normally distributed. 
 
@@ -243,7 +265,7 @@ plt.show()
 
 The points lie close to the line, so the residuals look close enough to normally distributed.
 
-### Splitting into training and test sets
+## Training and test sets
 
 We are interested in creating a model that is able to make good predictions based on new, unseen data. Testing the model on the data it was fitted on would make it look better than it is. 
 
@@ -262,31 +284,9 @@ X_train, X_test, y_train, y_test = train_test_split(
 )
 ```
 
-### Fitting the model
+## Fitting the model
 
-With one feature, linear regression fits a straight line. With two features it fits a flat plane, and with more features a hyperplane.
-
-Here we have one feature, so the model is a straight line:
-
-$$y = \beta_0 + \beta_1 X_1 + \epsilon$$
-
-- $y$ is the target (body mass).
-- $X_1$ is the feature (flipper length).
-- $\beta_0$ is the intercept, where the line crosses the y-axis (the body mass for a flipper length of zero).
-- $\beta_1$ is the slope (the change in body mass per millimetre of flipper).
-- $\epsilon$ is the error (the part of body mass that flipper length doesn't explain).
-
-We don't know the true $\beta_0$ and $\beta_1$, so we estimate them from the data. The estimates are written $\hat{\beta}_0$ and $\hat{\beta}_1$, and the predicted body mass is $\hat{y} = \hat{\beta}_0 + \hat{\beta}_1 X_1$.
-
-The differences between the actual and the predicted body mass, $y - \hat{y}$, are the residuals. They are our estimates of the errors. 
-
-Least squares chooses the $\hat{\beta}_0$ and $\hat{\beta}_1$ that make the sum of the squared residuals as small as possible.
-
-With one feature, there is a formula for this, where $x_i$ and $y_i$ are the flipper length and body mass of penguin $i$:
-
-$$\hat{\beta}_1 = \frac{\sum (x_i - \bar{x})(y_i - \bar{y})}{\sum (x_i - \bar{x})^2} \qquad \hat{\beta}_0 = \bar{y} - \hat{\beta}_1 \bar{x}$$
-
-First with the formula from above, in NumPy:
+We fit the model to the training data, first with the least squares formula from above, in NumPy:
 
 ```{python}
 import numpy as np
@@ -344,6 +344,10 @@ plt.legend()
 plt.show()
 ```
 
+There are different ways to fit a linear model. `LinearRegression` minimises the squared errors, but `QuantileRegressor` minimises the absolute errors instead.
+
+Ridge and Lasso regression still use squared errors, but add a penalty that keeps the slopes small. This is called **regularisation**, and it mainly helps when a model has many features. For these penguins, with only one feature, all of these give almost the same line, so `LinearRegression` works fine here.
+
 ## Evaluating the model
 
 Now that we have fitted our linear regression model, we want to evaluate how well it predicts the body mass of penguins it has not seen before. To do this, we generate predictions for the test set (`y_pred`) and compare them with the actual body mass values (`y_test`).
@@ -390,15 +394,9 @@ The MAE is 307 grams, so on average the predicted body mass is about 300 grams o
 
 If being far off for one penguin is worse than being a little off for many, the RMSE is the better measure for model performance.
 
-There are different ways to fit a linear model. `LinearRegression` minimises the squared errors, but `QuantileRegressor` minimises the absolute errors instead. 
+## What makes this machine learning?
 
-Ridge and Lasso regression still use squared errors, but add a penalty that keeps the slopes small. This is called **regularisation**, and it mainly helps when a model has many features. For these penguins, with only one feature, all of these give almost the same line, so `LinearRegression` works fine here.
-
-## Thoughts
-
-The model in this post is an ordinary least squares linear regression, the same method as is used in statistics. 
-
-So what makes this machine learning?
+The model in this post is an ordinary least squares linear regression, the same method as is used in statistics.
 
 What differs is the goal: inference in statistics, prediction in machine learning.
 
