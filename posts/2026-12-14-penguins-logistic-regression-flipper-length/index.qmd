@@ -1,7 +1,7 @@
 ---
 title: "Logistic Regression with scikit-learn: Predicting Penguin Species from Flipper Length"
 description: "Here I use scikit-learn to predict a penguin's species from the length of its flipper."
-date: "2026-12-11"
+date: "2026-12-14"
 categories: [python, scikit-learn, machine learning, tutorial]
 image: ../2026-12-09-penguins-linear-regression/images/derek-oyen-3Xd5j9-drDA-unsplash.jpg
 bibliography: references.bib
@@ -19,7 +19,7 @@ format:
 
 In the [previous post](../2026-12-09-penguins-linear-regression/index.qmd) we used linear regression to predict a penguin's body mass in grams from the length of its flipper.
 
-Here we use the same Palmer Penguins dataset [@gorman2014; @horst2020], and again flipper length. This time, though, we predict which species a penguin belongs to: Adélie [@lter-adelie], Chinstrap [@lter-chinstrap] or Gentoo [@lter-gentoo].
+Here we use the same Palmer Penguins dataset [@horst2020], and again flipper length. This time, though, we predict which species a penguin belongs to: Adélie [@lter-adelie], Chinstrap [@lter-chinstrap] or Gentoo [@lter-gentoo].
 
 We start with two species, Adélie and Gentoo, to see how logistic regression works, then add the Chinstraps and look at model performance metrics.
 
