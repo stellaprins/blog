@@ -16,6 +16,7 @@ After changing a post, build it with the post's folder:
 
 ```powershell
 ./build-blog-post.ps1 posts/<post-folder>            # build
+./build-blog-post.ps1 posts/<post-folder> -Preview   # build, then preview the site (Ctrl+C to stop)
 ./build-blog-post.ps1 posts/<post-folder> -Publish   # build, then publish the site if that succeeds
 ```
 
