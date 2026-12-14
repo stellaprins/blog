@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.18">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Stella Prins">
+<meta name="dcterms.date" content="2026-12-09">
+<meta name="description" content="Here I use scikit-learn to predict a penguin’s species from the length and depth of its bill and the length of its flipper.">
+
+<title>Logistic Regression with scikit-learn: Telling Penguin Species Apart – Blog</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+  margin-bottom: 0em;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
+
+
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.5.1/dist/jquery.min.js" integrity="sha384-ZvpUoO/+PpLXR1lu4jmpXWu80pZlYUAfxl5NsBMWOEPSjUn/6Z/hRTt8+pR6L4N2" crossorigin="anonymous"></script><script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../">
+<script src="../../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-64a204ab8560d761af7679ceaba22944.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../site_libs/bootstrap/bootstrap-d77451cb636d0e37c14e0a158a26a723.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script data-goatcounter="https://stellaprins.goatcounter.com/count" async="" src="//gc.zgo.at/count.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/requirejs@2.3.6/require.min.js" integrity="sha384-c9c+LnTbwQ3aujuU7ULEPVvgLs+Fn6fJUvIGTsuu1ZcCf11fiEubah0ttpca4ntM sha384-6V1/AdqZRWk1KAlWbKBlGhN7VG4iE/yAZcO6NZPMF8od0vukrvr0tg4qY6NSrItx" crossorigin="anonymous"></script>
+
+
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+<script>
+
+window.PlotlyConfig = {MathJaxConfig: 'local'};
+
+if (window.MathJax && window.MathJax.Hub && window.MathJax.Hub.Config) {window.MathJax.Hub.Config({SVG: {font: "STIX-Web"}});}
+
+</script>
+
+<script type="module">import "https://cdn.plot.ly/plotly-4.1.1.min"</script>
+
+
+
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../../styles.css">
+<meta property="og:title" content="Logistic Regression with scikit-learn: Telling Penguin Species Apart – Blog">
+<meta property="og:description" content="Here I use scikit-learn to predict a penguin’s species from the length and depth of its bill and the length of its flipper.">
+<meta property="og:image" content="https://stellaprins.github.io/blog/posts/draft-penguins-logistic-regression/images/derek-oyen-3Xd5j9-drDA-unsplash.jpg">
+<meta property="og:site_name" content="Blog">
+</head>
+
+<body class="floating nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top quarto-banner">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../../index.html">
+    <span class="navbar-title">Blog</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../../about.html"> 
+<span class="menu-text">About</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<header id="title-block-header" class="quarto-title-block default toc-left page-columns page-full">
+  <div class="quarto-title-banner page-columns page-full">
+    <div class="quarto-title column-body">
+      <h1 class="title">Logistic Regression with scikit-learn: Telling Penguin Species Apart</h1>
+                  <div>
+        <div class="description">
+          Here I use scikit-learn to predict a penguin’s species from the length and depth of its bill and the length of its flipper.
+        </div>
+      </div>
+                          <div class="quarto-categories">
+                <div class="quarto-category">python</div>
+                <div class="quarto-category">scikit-learn</div>
+                <div class="quarto-category">machine learning</div>
+                <div class="quarto-category">tutorial</div>
+              </div>
+                  </div>
+  </div>
+    
+  
+  <div class="quarto-title-meta">
+
+      <div>
+      <div class="quarto-title-meta-heading">Author</div>
+      <div class="quarto-title-meta-contents">
+               <p>Stella Prins </p>
+            </div>
+    </div>
+      
+      <div>
+      <div class="quarto-title-meta-heading">Published</div>
+      <div class="quarto-title-meta-contents">
+        <p class="date">9 December 2026</p>
+      </div>
+    </div>
+    
+      
+    </div>
+    
+  
+  </header><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#run-the-code-yourself" id="toc-run-the-code-yourself" class="nav-link active" data-scroll-target="#run-the-code-yourself">Run the code yourself</a></li>
+  <li><a href="#a-first-look-at-the-data" id="toc-a-first-look-at-the-data" class="nav-link" data-scroll-target="#a-first-look-at-the-data">A first look at the data</a>
+  <ul class="collapse">
+  <li><a href="#the-features-per-species" id="toc-the-features-per-species" class="nav-link" data-scroll-target="#the-features-per-species">The features per species</a></li>
+  <li><a href="#all-three-features" id="toc-all-three-features" class="nav-link" data-scroll-target="#all-three-features">All three features</a></li>
+  </ul></li>
+  <li><a href="#features-and-target" id="toc-features-and-target" class="nav-link" data-scroll-target="#features-and-target">Features and target</a></li>
+  <li><a href="#the-logistic-regression-model" id="toc-the-logistic-regression-model" class="nav-link" data-scroll-target="#the-logistic-regression-model">The logistic regression model</a>
+  <ul class="collapse">
+  <li><a href="#two-classes" id="toc-two-classes" class="nav-link" data-scroll-target="#two-classes">Two classes</a></li>
+  <li><a href="#three-classes" id="toc-three-classes" class="nav-link" data-scroll-target="#three-classes">Three classes</a></li>
+  <li><a href="#fitting" id="toc-fitting" class="nav-link" data-scroll-target="#fitting">Fitting</a></li>
+  </ul></li>
+  <li><a href="#checking-the-assumptions" id="toc-checking-the-assumptions" class="nav-link" data-scroll-target="#checking-the-assumptions">Checking the assumptions</a>
+  <ul class="collapse">
+  <li><a href="#no-multicollinearity" id="toc-no-multicollinearity" class="nav-link" data-scroll-target="#no-multicollinearity">No multicollinearity</a></li>
+  <li><a href="#no-complete-separation" id="toc-no-complete-separation" class="nav-link" data-scroll-target="#no-complete-separation">No complete separation</a></li>
+  </ul></li>
+  <li><a href="#training-and-test-sets" id="toc-training-and-test-sets" class="nav-link" data-scroll-target="#training-and-test-sets">Training and test sets</a></li>
+  <li><a href="#scaling-the-features" id="toc-scaling-the-features" class="nav-link" data-scroll-target="#scaling-the-features">Scaling the features</a></li>
+  <li><a href="#choosing-the-features" id="toc-choosing-the-features" class="nav-link" data-scroll-target="#choosing-the-features">Choosing the features</a></li>
+  <li><a href="#fitting-the-model" id="toc-fitting-the-model" class="nav-link" data-scroll-target="#fitting-the-model">Fitting the model</a>
+  <ul class="collapse">
+  <li><a href="#why-the-penalty-matters-here" id="toc-why-the-penalty-matters-here" class="nav-link" data-scroll-target="#why-the-penalty-matters-here">Why the penalty matters here</a></li>
+  </ul></li>
+  <li><a href="#evaluating-the-model" id="toc-evaluating-the-model" class="nav-link" data-scroll-target="#evaluating-the-model">Evaluating the model</a></li>
+  <li><a href="#beyond-penguins" id="toc-beyond-penguins" class="nav-link" data-scroll-target="#beyond-penguins">Beyond penguins</a></li>
+  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
+  </ul>
+<div class="quarto-alternate-formats"><h2>Other Formats</h2><ul><li><a href="draft-penguins-logistic-regression.ipynb" download="draft-penguins-logistic-regression.ipynb"><i class="bi bi-journal-code"></i>Jupyter</a></li></ul></div></nav>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
+    </div>
+<!-- main -->
+<main class="content quarto-banner-title-block" id="quarto-document-content">
+
+
+
+
+
+<p>In my <a href="../../posts/2026-12-09-penguins-linear-regression/index.html">previous post</a> I used linear regression to predict a penguin’s body mass (the target) from the length of its flipper (the feature). The target was a number, so the model predicted a number.</p>
+<p>This time the target is a category: the species. The features are the length and depth of a penguin’s bill and the length of its flipper.</p>
+<p>Based on these three features, can a model tell which penguin is which?</p>
+<p>Predicting a category is called classification, so to answer this question we need a classification model.</p>
+<p>Again, the data is the same Palmer Penguins dataset <span class="citation" data-cites="gorman2014"><a href="#ref-gorman2014" role="doc-biblioref">[1]</a></span>.</p>
+<section id="run-the-code-yourself" class="level2">
+<h2 class="anchored" data-anchor-id="run-the-code-yourself">Run the code yourself</h2>
+<p>This post is also available as a <a href="draft-penguins-logistic-regression.ipynb" download="draft-penguins-logistic-regression.ipynb">Jupyter notebook</a>.</p>
+<p>Set up the environment as in the <a href="../../posts/2026-12-09-penguins-linear-regression/index.html#run-the-code-yourself">previous post</a>, with two extra packages: <code>seaborn</code> for the strip plots and <code>plotly</code> for the 3D plots:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> pip install seaborn plotly</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Then open this notebook instead of the previous one:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run jupyter lab draft-penguins-logistic-regression.ipynb</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="a-first-look-at-the-data" class="level2">
+<h2 class="anchored" data-anchor-id="a-first-look-at-the-data">A first look at the data</h2>
+<div id="308e987f" class="cell" data-execution_count="1">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> palmerpenguins <span class="im">import</span> load_penguins</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>penguins <span class="op">=</span> load_penguins()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Now we select our features and drop the rows with missing values.</p>
+<div id="6ed5c098" class="cell" data-execution_count="2">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>features <span class="op">=</span> [<span class="st">"bill_length_mm"</span>, <span class="st">"bill_depth_mm"</span>, <span class="st">"flipper_length_mm"</span>]</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>target <span class="op">=</span> <span class="st">"species"</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>penguins_subset <span class="op">=</span> penguins[features <span class="op">+</span> [target]].dropna()</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>penguins_subset[target].value_counts()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display" data-execution_count="2">
+<pre><code>species
+Adelie       151
+Gentoo       123
+Chinstrap     68
+Name: count, dtype: int64</code></pre>
+</div>
+</div>
+<p>The classes are not balanced: there are more than twice as many Adélies as Chinstraps. This matters when we split the data and evaluate the model.</p>
+<section id="the-features-per-species" class="level3">
+<h3 class="anchored" data-anchor-id="the-features-per-species">The features per species</h3>
+<p>A strip plot for each feature, made with <a href="https://seaborn.pydata.org/">seaborn</a>. Each penguin is a data point. Seaborn spreads the points out a little sideways (jitter) so they don’t sit on top of each other:</p>
+<div id="50aa32bd" class="cell" data-execution_count="3">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> seaborn <span class="im">as</span> sns</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>colours <span class="op">=</span> {<span class="st">"Adelie"</span>: <span class="st">"darkorange"</span>, <span class="st">"Chinstrap"</span>: <span class="st">"purple"</span>, <span class="st">"Gentoo"</span>: <span class="st">"teal"</span>}</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>labels <span class="op">=</span> {</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">"bill_length_mm"</span>: <span class="st">"Bill length (mm)"</span>,</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">"bill_depth_mm"</span>: <span class="st">"Bill depth (mm)"</span>,</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">"flipper_length_mm"</span>: <span class="st">"Flipper length (mm)"</span>,</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">3</span>, <span class="dv">1</span>, figsize<span class="op">=</span>(<span class="dv">6</span>, <span class="dv">9</span>), sharex<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax, feature <span class="kw">in</span> <span class="bu">zip</span>(axes, features):</span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>    sns.stripplot(</span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>        penguins_subset, x<span class="op">=</span>target, y<span class="op">=</span>feature,</span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>        hue<span class="op">=</span>target, palette<span class="op">=</span>colours, alpha<span class="op">=</span><span class="fl">0.5</span>, ax<span class="op">=</span>ax</span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>    ax.set_ylabel(labels[feature])</span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="index_files/figure-html/cell-4-output-1.png" width="567" height="854" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>We see that Adélies have shorter bills than the other species, and Gentoos have shallower bills and longer flippers.</p>
+<p>There is no single feature that clearly sets the Chinstraps apart from the other species. Their bills are roughly as long as Gentoo bills and as deep as Adélie bills, and their flipper length is only a little bit longer than the Adélie.</p>
+<p>No single measurement separates all three species.</p>
+</section>
+<section id="all-three-features" class="level3">
+<h3 class="anchored" data-anchor-id="all-three-features">All three features</h3>
+<p>This 3D plot is made with <a href="https://plotly.com/python/">Plotly</a>.</p>
+<div id="e39ace9f" class="cell" data-execution_count="4">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> plotly.express <span class="im">as</span> px</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>fig_3d <span class="op">=</span> px.scatter_3d(</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    penguins_subset,</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    x<span class="op">=</span><span class="st">"bill_length_mm"</span>, y<span class="op">=</span><span class="st">"bill_depth_mm"</span>, z<span class="op">=</span><span class="st">"flipper_length_mm"</span>,</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    color<span class="op">=</span>target, color_discrete_map<span class="op">=</span>colours, opacity<span class="op">=</span><span class="fl">0.7</span>,</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    labels<span class="op">=</span>labels,</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>fig_3d.update_traces(marker_size<span class="op">=</span><span class="dv">4</span>)</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>fig_3d.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display">
+<div style="height:525px; width:100%;">            <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script><script>if (window.MathJax && window.MathJax.Hub && window.MathJax.Hub.Config) {window.MathJax.Hub.Config({SVG: {font: "STIX-Web"}});}</script>                <script>window.PlotlyConfig = {MathJaxConfig: 'local'};</script>
+        <script charset="utf-8" src="https://cdn.plot.ly/plotly-4.1.1.min.js" integrity="sha256-O24V1F27f8pb0glCkelh3cVHLNiHAJ5gCaVtq2aNch8=" crossorigin="anonymous"></script>                <div id="bb144fa6-ecf1-4ec8-9523-3cc194fe983f" class="plotly-graph-div" style="height:100%; width:100%;"></div>            <script>                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("bb144fa6-ecf1-4ec8-9523-3cc194fe983f")) {                    Plotly.newPlot(                        "bb144fa6-ecf1-4ec8-9523-3cc194fe983f",                        [{"hovertemplate":"species=Adelie\u003cbr\u003eBill length (mm)=%{x}\u003cbr\u003eBill depth (mm)=%{y}\u003cbr\u003eFlipper length (mm)=%{z}\u003cextra\u003e\u003c\u002fextra\u003e","legendgroup":"Adelie","marker":{"color":"darkorange","opacity":0.7,"symbol":"circle","size":4},"mode":"markers","name":"Adelie","scene":"scene","showlegend":true,"x":{"dtype":"f8","bdata":"zczMzMyMQ0AAAAAAAMBDQGZmZmZmJkRAmpmZmZlZQkBmZmZmZqZDQDMzMzMzc0NAmpmZmZmZQ0DNzMzMzAxBQAAAAAAAAEVAZmZmZmbmQkBmZmZmZuZCQM3MzMzMjERAzczMzMxMQ0DNzMzMzExBQM3MzMzMTEJAmpmZmZlZQ0AAAAAAAEBFQDMzMzMzM0FAAAAAAAAAR0BmZmZmZuZCQJqZmZmZ2UJAMzMzMzPzQUCamZmZmRlDQGZmZmZmZkNAZmZmZmamQUDNzMzMzExEQAAAAAAAQERAMzMzMzPzQkAAAAAAAEBEQAAAAAAAwENAmpmZmZmZQkAAAAAAAMBDQDMzMzMzc0RAMzMzMzMzQkCamZmZmZlDQGZmZmZmZkNAmpmZmZkZRUDNzMzMzMxCQGZmZmZm5kNAAAAAAABAQkBmZmZmZmZEQAAAAAAAAEJAzczMzMwMRkAAAAAAAIBCQM3MzMzMzENAzczMzMyMREAAAAAAAMBCQAAAAAAAAEJAZmZmZmYmRUDNzMzMzMxDQM3MzMzMDERAAAAAAACAQUAAAAAAAABFQAAAAAAAQEFAMzMzMzOzREAAAAAAAIBDQM3MzMzMTERAAAAAAABAQkDNzMzMzMxCQJqZmZmZ2UFAZmZmZmamREDNzMzMzMxCQM3MzMzMjERAMzMzMzMzQkDNzMzMzMxEQAAAAAAAwEFAzczMzMyMREAzMzMzM\u002fNBQGZmZmZm5kRAAAAAAADAQECamZmZmdlDQM3MzMzMzENAZmZmZmbmRkAAAAAAAMBBQGZmZmZmZkVAMzMzMzNzRECamZmZmZlCQJqZmZmZGUJAzczMzMwMRUDNzMzMzExBQDMzMzMzc0VAmpmZmZlZQkDNzMzMzIxBQGZmZmZmpkJAZmZmZmamREBmZmZmZiZCQDMzMzMzc0JAZmZmZmYmQ0AzMzMzM3NDQJqZmZmZ2UFAzczMzMyMREAAAAAAAABBQM3MzMzMzENAmpmZmZkZQkBmZmZmZmZEQM3MzMzMDENAZmZmZmYmREDNzMzMzIxAQJqZmZmZmUVAAAAAAACAQUAAAAAAAIBEQJqZmZmZ2UJAZmZmZmbmQkAzMzMzM\u002fNCQJqZmZmZ2UNAzczMzMxMQ0CamZmZmRlDQM3MzMzMDENAmpmZmZmZRUDNzMzMzAxDQM3MzMzMzEZAmpmZmZnZQ0CamZmZmRlFQM3MzMzMzENAmpmZmZlZRUDNzMzMzExDQGZmZmZmpkJAmpmZmZnZQUDNzMzMzIxEQJqZmZmZGUJAmpmZmZnZQkCamZmZmRlEQDMzMzMzs0RAmpmZmZmZQUDNzMzMzExEQGZmZmZmZkNAAAAAAADAREAAAAAAAIBDQM3MzMzMDEZAAAAAAABAQ0DNzMzMzIxFQGZmZmZmZkJAAAAAAADAQkDNzMzMzAxDQM3MzMzMjERAzczMzMzMQUCamZmZmRlEQAAAAAAAgEJAmpmZmZnZQ0CamZmZmRlEQM3MzMzMTERAzczMzMwMQECamZmZmVlEQGZmZmZmpkJAAAAAAACAQ0CamZmZmZlDQM3MzMzMTEJAAAAAAAAAQkBmZmZmZuZCQAAAAAAAAEJAAAAAAADAREA="},"y":{"dtype":"f8","bdata":"MzMzMzOzMkBmZmZmZmYxQAAAAAAAADJAzczMzMxMM0CamZmZmZk0QM3MzMzMzDFAmpmZmZmZM0CamZmZmRkyQDMzMzMzMzRAmpmZmZkZMUDNzMzMzEwxQJqZmZmZmTFAMzMzMzMzNUCamZmZmRk1QM3MzMzMzDFAAAAAAAAAM0AzMzMzM7M0QGZmZmZmZjJAAAAAAACANUDNzMzMzEwyQDMzMzMzszJAMzMzMzMzM0CamZmZmRkyQDMzMzMzMzFAZmZmZmbmMkCamZmZmZkyQGZmZmZm5jFAmpmZmZmZMkBmZmZmZuYyQDMzMzMzszBAmpmZmZkZMkDNzMzMzMwxQGZmZmZm5jJAAAAAAAAAMUCamZmZmRk1QAAAAAAAADRAAAAAAACAMkDNzMzMzEwzQJqZmZmZGTNAAAAAAAAAMkBmZmZmZmYyQAAAAAAAgDJAMzMzMzOzM0BmZmZmZuYwQM3MzMzMzDJAAAAAAAAAM0BmZmZmZuYyQGZmZmZm5jFAMzMzMzMzNUAzMzMzM7MxQGZmZmZm5jJAZmZmZmbmMUAAAAAAAIAzQJqZmZmZGTJAmpmZmZmZMkAAAAAAAIAxQM3MzMzMzDJAmpmZmZmZMECamZmZmRkzQGZmZmZm5jBAmpmZmZkZNUAAAAAAAAAxQDMzMzMzMzJAmpmZmZkZMUAAAAAAAAAyQDMzMzMzMzBAmpmZmZkZM0CamZmZmZkwQGZmZmZmZjNAAAAAAAAAM0BmZmZmZmYyQDMzMzMzMzFAZmZmZmbmMkAAAAAAAIAxQAAAAAAAgDJAzczMzMzMMEBmZmZmZmYzQJqZmZmZGTBAmpmZmZkZM0AzMzMzMzMxQJqZmZmZmTFAzczMzMzMMkBmZmZmZmYzQM3MzMzMzDFAzczMzMxMNEAAAAAAAIAzQJqZmZmZmTJAMzMzMzMzM0DNzMzMzMwyQAAAAAAAADJAmpmZmZkZMkCamZmZmRkxQJqZmZmZGTJAzczMzMxMMUBmZmZmZuYyQJqZmZmZmTJAAAAAAACAMkCamZmZmRkwQAAAAAAAgDJAZmZmZmbmMUAAAAAAAAA0QAAAAAAAADBAAAAAAAAANECamZmZmZkyQGZmZmZm5jJAMzMzMzMzMUAAAAAAAAA0QAAAAAAAADFAAAAAAAAAM0AAAAAAAIAwQM3MzMzMTDRAMzMzMzOzMUAAAAAAAIAzQDMzMzMzszRAzczMzMxMMkAAAAAAAAAxQAAAAAAAgDRAAAAAAAAAMUCamZmZmZkyQDMzMzMzMzFAzczMzMzMM0AAAAAAAAAxQAAAAAAAgDJAzczMzMzML0AAAAAAAAAzQJqZmZmZmTFAzczMzMxMMkCamZmZmRkxQAAAAAAAADJAZmZmZmbmMUAzMzMzMzMzQAAAAAAAgDJAAAAAAACAMkCamZmZmZkxQAAAAAAAgDFAAAAAAACAMUCamZmZmRk0QAAAAAAAgDBAZmZmZmbmMUCamZmZmRkxQDMzMzMzMzFAAAAAAAAAL0AAAAAAAAAxQM3MzMzMzDBAMzMzMzOzMkCamZmZmZkyQGZmZmZmZjJAzczMzMzMMUCamZmZmRkyQJqZmZmZGTFAAAAAAACAMkA="},"z":{"dtype":"f8","bdata":"AAAAAACgZkAAAAAAAEBnQAAAAAAAYGhAAAAAAAAgaEAAAAAAAMBnQAAAAAAAoGZAAAAAAABgaEAAAAAAACBoQAAAAAAAwGdAAAAAAABAZ0AAAAAAAIBmQAAAAAAAwGZAAAAAAADgZ0AAAAAAAMBoQAAAAAAAIGdAAAAAAABgaEAAAAAAAKBoQAAAAAAAAGdAAAAAAABAaEAAAAAAAMBlQAAAAAAAgGZAAAAAAACgZ0AAAAAAACBnQAAAAAAAgGZAAAAAAABgZ0AAAAAAAOBmQAAAAAAAYGdAAAAAAACAZUAAAAAAAIBmQAAAAAAAQGZAAAAAAABAZkAAAAAAAIBnQAAAAAAAAGdAAAAAAABgaEAAAAAAAIBoQAAAAAAAwGdAAAAAAACAZkAAAAAAAKBmQAAAAAAAAGdAAAAAAADAZkAAAAAAAGBoQAAAAAAAQGdAAAAAAACAaEAAAAAAACBnQAAAAAAAwGdAAAAAAADAZkAAAAAAAGBmQAAAAAAAwGdAAAAAAADgZ0AAAAAAAEBnQAAAAAAAgGdAAAAAAADAZ0AAAAAAAABpQAAAAAAAYGdAAAAAAADgZ0AAAAAAAEBnQAAAAAAAIGhAAAAAAACgZkAAAAAAAEBoQAAAAAAAIGdAAAAAAABgaEAAAAAAACBnQAAAAAAAAGhAAAAAAAAAZ0AAAAAAAABoQAAAAAAAYGhAAAAAAACAZ0AAAAAAAMBnQAAAAAAAwGhAAAAAAADAZ0AAAAAAAMBnQAAAAAAAgGhAAAAAAACgaEAAAAAAAMBnQAAAAAAAYGhAAAAAAADgZ0AAAAAAAABnQAAAAAAAYGdAAAAAAABgaEAAAAAAAKBnQAAAAAAAgGhAAAAAAABgZ0AAAAAAACBoQAAAAAAA4GdAAAAAAABAaEAAAAAAAMBnQAAAAAAAoGdAAAAAAACgZ0AAAAAAAMBnQAAAAAAAQGlAAAAAAACgaUAAAAAAACBnQAAAAAAAQGdAAAAAAABgZ0AAAAAAAABqQAAAAAAAwGdAAAAAAACAaEAAAAAAAEBmQAAAAAAAAGhAAAAAAAAAaEAAAAAAAGBpQAAAAAAA4GZAAAAAAADAZ0AAAAAAACBoQAAAAAAAAGdAAAAAAADgaEAAAAAAAMBnQAAAAAAAoGZAAAAAAACgaEAAAAAAAMBoQAAAAAAA4GdAAAAAAAAgaEAAAAAAAKBoQAAAAAAA4GdAAAAAAACAaEAAAAAAAIBnQAAAAAAA4GhAAAAAAACgZ0AAAAAAAKBnQAAAAAAAYGdAAAAAAADAaEAAAAAAAABmQAAAAAAAQGlAAAAAAABAZ0AAAAAAAOBoQAAAAAAA4GdAAAAAAABgaEAAAAAAAOBnQAAAAAAAQGpAAAAAAADAZ0AAAAAAAKBoQAAAAAAAIGhAAAAAAADgaEAAAAAAAGBnQAAAAAAAwGdAAAAAAADgZ0AAAAAAAABpQAAAAAAAIGdAAAAAAAAgaEAAAAAAACBoQAAAAAAAYGdAAAAAAACAZ0AAAAAAAMBnQAAAAAAAAGhAAAAAAAAgZ0AAAAAAAMBnQAAAAAAAAGdAAAAAAABgaEAAAAAAACBoQAAAAAAAYGdAAAAAAAAgaUA="},"type":"scatter3d"},{"hovertemplate":"species=Gentoo\u003cbr\u003eBill length (mm)=%{x}\u003cbr\u003eBill depth (mm)=%{y}\u003cbr\u003eFlipper length (mm)=%{z}\u003cextra\u003e\u003c\u002fextra\u003e","legendgroup":"Gentoo","marker":{"color":"teal","opacity":0.7,"symbol":"circle","size":4},"mode":"markers","name":"Gentoo","scene":"scene","showlegend":true,"x":{"dtype":"f8","bdata":"zczMzMwMR0AAAAAAAABJQJqZmZmZWUhAAAAAAAAASUDNzMzMzMxHQAAAAAAAQEdAMzMzMzOzRkCamZmZmVlHQGZmZmZmpkVAZmZmZmZmR0AzMzMzM3NEQAAAAAAAgEhAAAAAAADARkAzMzMzMzNIQGZmZmZm5kZAZmZmZmamSEAAAAAAAABFQJqZmZmZmUhAmpmZmZkZR0CamZmZmVlIQJqZmZmZGUlAzczMzMyMRkAAAAAAAEBHQGZmZmZmJkdAMzMzMzNzRUDNzMzMzAxHQAAAAAAAQEZAZmZmZmbmR0CamZmZmRlIQAAAAAAAAElAZmZmZmamR0BmZmZmZmZFQM3MzMzMjEZAzczMzMzMTUDNzMzMzIxIQDMzMzMzM0hAzczMzMxMRUAzMzMzMzNGQAAAAAAAAEZAmpmZmZlZSECamZmZmVlFQM3MzMzMzEhAZmZmZmamRkDNzMzMzMxIQAAAAAAAQElAzczMzMzMRUAAAAAAAMBGQAAAAAAAQElAMzMzMzNzRkCamZmZmZlGQM3MzMzMTEdAAAAAAABASEDNzMzMzIxGQM3MzMzMDElAAAAAAABAR0AAAAAAAIBGQGZmZmZm5kVAAAAAAADARkCamZmZmZlFQDMzMzMzM0lAZmZmZmamRkCamZmZmRlHQJqZmZmZ2UZAZmZmZmYmS0BmZmZmZuZGQGZmZmZm5khAmpmZmZkZR0AAAAAAAMBIQAAAAAAAwEVAmpmZmZlZSUCamZmZmdlHQDMzMzMzM0dAmpmZmZkZSEAAAAAAAEBHQDMzMzMzM0dAzczMzMxMSEAAAAAAAMBHQM3MzMzMjElAmpmZmZmZRkCamZmZmZlGQM3MzMzMjEhAAAAAAABASkAzMzMzM7NHQAAAAAAAAElAMzMzMzNzRkBmZmZmZmZJQDMzMzMzs0VAZmZmZmamSUAAAAAAAMBHQM3MzMzMDEpAAAAAAADAR0CamZmZmRlKQAAAAAAAwEZAAAAAAADASEAAAAAAAEBGQGZmZmZmZklAMzMzMzOzSEAzMzMzM3NHQDMzMzMzM0hAzczMzMyMSUAAAAAAAEBIQDMzMzMz80tAmpmZmZmZR0DNzMzMzIxIQGZmZmZmpkdAZmZmZmZmR0CamZmZmdlEQDMzMzMzs0pAZmZmZmamRUDNzMzMzAxIQAAAAAAAQElAZmZmZmbmSEAAAAAAAMBFQAAAAAAAwElAmpmZmZkZR0DNzMzMzIxLQAAAAAAAQEZAZmZmZmZmSECamZmZmZlHQGZmZmZmZkdAMzMzMzMzSUCamZmZmZlGQDMzMzMz80hA"},"y":{"dtype":"f8","bdata":"ZmZmZmZmKkDNzMzMzEwwQDMzMzMzMyxAZmZmZmZmLkAAAAAAAAAtQAAAAAAAACtAMzMzMzMzLUCamZmZmZkuQM3MzMzMzCpAzczMzMzMLkBmZmZmZmYrQJqZmZmZGTBAZmZmZmZmK0AzMzMzMzMtQDMzMzMzMy1AZmZmZmZmL0AAAAAAAAArQGZmZmZmZi5AAAAAAAAALUAzMzMzMzMuQJqZmZmZmSxAAAAAAAAALUAAAAAAAAAtQJqZmZmZmS9AMzMzMzMzKkAzMzMzMzMuQJqZmZmZmSxAAAAAAAAALkCamZmZmZksQJqZmZmZmS5AmpmZmZmZLkBmZmZmZmYsQAAAAAAAAC1AAAAAAAAAMUCamZmZmZktQM3MzMzMTDBAZmZmZmZmK0DNzMzMzEwxQDMzMzMzMytAZmZmZmZmL0BmZmZmZmYrQAAAAAAAADBAZmZmZmZmK0AAAAAAAAAuQM3MzMzMzC9AzczMzMzMK0DNzMzMzMwrQM3MzMzMzC9AmpmZmZmZKkCamZmZmZkvQGZmZmZmZixAMzMzMzMzLEDNzMzMzMwsQAAAAAAAAC5AzczMzMzMLEDNzMzMzMwuQM3MzMzMzCtAAAAAAAAALkAAAAAAAAAtQJqZmZmZmS5AmpmZmZmZK0DNzMzMzMwtQM3MzMzMzCtAZmZmZmZmL0BmZmZmZmYsQM3MzMzMzDBAzczMzMzMLEAzMzMzMzMwQGZmZmZmZixAAAAAAAAALkAAAAAAAAAuQDMzMzMzMy9AMzMzMzMzL0CamZmZmZktQAAAAAAAAC5AAAAAAAAAMEBmZmZmZmYsQM3MzMzMTDBAmpmZmZmZK0BmZmZmZmYwQAAAAAAAAC1AMzMzMzMzL0AzMzMzMzMtQM3MzMzMzC9AmpmZmZmZK0DNzMzMzEwxQM3MzMzMzCxAZmZmZmZmLEAAAAAAAAAsQAAAAAAAADFAAAAAAAAALkCamZmZmRkxQAAAAAAAAC1AmpmZmZkZMEBmZmZmZmYtQGZmZmZmZi9AmpmZmZmZL0AzMzMzMzMtQM3MzMzMzCxAAAAAAACAMEAAAAAAAAAuQAAAAAAAADFAAAAAAAAAL0AAAAAAAAAuQJqZmZmZmStAmpmZmZkZMEBmZmZmZmYtQJqZmZmZmS9AAAAAAAAALEAzMzMzMzMuQGZmZmZmZi5AzczMzMzML0BmZmZmZmYuQM3MzMzMTDBAMzMzMzMzLEAAAAAAAAAwQGZmZmZmZi9AMzMzMzMzMEBmZmZmZmYrQJqZmZmZmSxAZmZmZmZmL0CamZmZmZktQJqZmZmZGTBA"},"z":{"dtype":"f8","bdata":"AAAAAABgakAAAAAAAMBsQAAAAAAAQGpAAAAAAABAa0AAAAAAAOBqQAAAAAAAQGpAAAAAAABgakAAAAAAAGBrQAAAAAAAIGpAAAAAAADgakAAAAAAAMBqQAAAAAAAAGtAAAAAAADAakAAAAAAAKBqQAAAAAAAQGpAAAAAAAAga0AAAAAAAEBqQAAAAAAAoGtAAAAAAAAgakAAAAAAAMBrQAAAAAAAQGtAAAAAAADgakAAAAAAAKBqQAAAAAAA4GpAAAAAAADgakAAAAAAAOBqQAAAAAAAAGtAAAAAAADgakAAAAAAAEBqQAAAAAAAgGtAAAAAAADAa0AAAAAAACBqQAAAAAAA4GlAAAAAAADAbEAAAAAAAIBrQAAAAAAAgGtAAAAAAACgakAAAAAAAGBrQAAAAAAAAGpAAAAAAAAAakAAAAAAAABqQAAAAAAAIGxAAAAAAABAakAAAAAAAABrQAAAAAAAwGtAAAAAAAAga0AAAAAAAEBqQAAAAAAAIGxAAAAAAACgakAAAAAAAOBqQAAAAAAAQGpAAAAAAACAa0AAAAAAAEBqQAAAAAAAIGxAAAAAAAAga0AAAAAAAIBrQAAAAAAAAGpAAAAAAACAa0AAAAAAAABqQAAAAAAAAGxAAAAAAAAAakAAAAAAAKBrQAAAAAAAwGpAAAAAAADgbEAAAAAAAGBrQAAAAAAAwGxAAAAAAADAakAAAAAAAKBsQAAAAAAAgGtAAAAAAADga0AAAAAAAABrQAAAAAAAoGtAAAAAAACga0AAAAAAACBrQAAAAAAAAGtAAAAAAADAbEAAAAAAACBqQAAAAAAAgGtAAAAAAADgakAAAAAAAOBrQAAAAAAAgGpAAAAAAACga0AAAAAAAIBqQAAAAAAAAGxAAAAAAACAakAAAAAAAIBsQAAAAAAAQGtAAAAAAABAa0AAAAAAAIBqQAAAAAAAwGxAAAAAAABAa0AAAAAAAIBsQAAAAAAAgGpAAAAAAAAAbEAAAAAAAMBqQAAAAAAAQGxAAAAAAAAAa0AAAAAAAMBrQAAAAAAAYGlAAAAAAAAgbEAAAAAAAGBrQAAAAAAAgGxAAAAAAADgakAAAAAAAIBsQAAAAAAAAGtAAAAAAADgakAAAAAAAEBqQAAAAAAAYGtAAAAAAAAAakAAAAAAACBqQAAAAAAAAGtAAAAAAACgbEAAAAAAAKBqQAAAAAAAwGxAAAAAAAAga0AAAAAAAMBsQAAAAAAAIGtAAAAAAADAa0AAAAAAAMBqQAAAAAAA4GpAAAAAAADAa0AAAAAAAIBqQAAAAAAAoGpA"},"type":"scatter3d"},{"hovertemplate":"species=Chinstrap\u003cbr\u003eBill length (mm)=%{x}\u003cbr\u003eBill depth (mm)=%{y}\u003cbr\u003eFlipper length (mm)=%{z}\u003cextra\u003e\u003c\u002fextra\u003e","legendgroup":"Chinstrap","marker":{"color":"purple","opacity":0.7,"symbol":"circle","size":4},"mode":"markers","name":"Chinstrap","scene":"scene","showlegend":true,"x":{"dtype":"f8","bdata":"AAAAAABAR0AAAAAAAABJQGZmZmZmpklAMzMzMzOzRkCamZmZmVlKQJqZmZmZmUZAzczMzMwMR0BmZmZmZqZJQAAAAAAAAEdAZmZmZmamSUDNzMzMzExHQJqZmZmZ2UlAAAAAAACAR0AAAAAAAABKQDMzMzMz80ZAAAAAAABASUBmZmZmZiZJQAAAAAAAAE1AMzMzMzMzR0CamZmZmZlIQDMzMzMzM0VAAAAAAABASECamZmZmZlFQM3MzMzMTElAmpmZmZlZR0AAAAAAAABKQAAAAAAAQElAAAAAAADASEAzMzMzMzNHQGZmZmZmZkpAMzMzMzNzRECamZmZmRlLQAAAAAAAQEVAAAAAAACASUCamZmZmdlIQAAAAAAAwEdAzczMzMzMR0AAAAAAAABKQDMzMzMzc0dAAAAAAADASkAAAAAAAIBIQJqZmZmZGUdAMzMzMzNzSUAAAAAAAMBGQDMzMzMzc0lAZmZmZmZmSUDNzMzMzAxJQAAAAAAAgEhAAAAAAADASUBmZmZmZuZIQM3MzMzMDEhAMzMzMzOzSUCamZmZmdlGQJqZmZmZWUlAAAAAAABARUCamZmZmRlKQJqZmZmZmUZAZmZmZmamSECamZmZmRlJQM3MzMzMzEZAMzMzMzPzSUBmZmZmZmZHQJqZmZmZ2UZAZmZmZmbmS0AAAAAAAMBFQM3MzMzMzEhAZmZmZmZmSUCamZmZmRlJQA=="},"y":{"dtype":"f8","bdata":"ZmZmZmbmMUAAAAAAAIAzQDMzMzMzMzNAMzMzMzOzMkDNzMzMzMwzQM3MzMzMzDFAMzMzMzMzMkAzMzMzMzMyQGZmZmZm5jJAZmZmZmbmM0DNzMzMzMwxQM3MzMzMTDRAzczMzMxMMUCamZmZmRkyQJqZmZmZGTFAmpmZmZmZM0AAAAAAAAA0QM3MzMzMzDFAmpmZmZmZMkAzMzMzMzMyQM3MzMzMTDFAAAAAAACAMUCamZmZmZkwQGZmZmZmZjNAZmZmZmbmMUAAAAAAAAAzQGZmZmZmZjJAAAAAAAAAM0DNzMzMzMwxQAAAAAAAADRAmpmZmZmZMEDNzMzMzMw0QDMzMzMzszBAzczMzMzMMkCamZmZmZkyQM3MzMzMzDBAzczMzMxMMkAzMzMzM7M0QJqZmZmZmTBAZmZmZmbmM0AAAAAAAIAzQAAAAAAAgDFAmpmZmZkZM0AAAAAAAAAxQGZmZmZm5jFAAAAAAACAMkBmZmZmZuYxQJqZmZmZmTNAMzMzMzOzMkDNzMzMzEwxQGZmZmZmZjBAAAAAAAAAM0DNzMzMzEwxQDMzMzMzszNAzczMzMxMMUDNzMzMzMwyQJqZmZmZmTBAZmZmZmbmM0DNzMzMzMwyQGZmZmZmZjNAAAAAAACAM0AAAAAAAIAwQAAAAAAAADFAzczMzMzMM0CamZmZmRkyQDMzMzMzMzJAAAAAAAAAM0AzMzMzM7MyQA=="},"z":{"dtype":"f8","bdata":"AAAAAAAAaEAAAAAAAIBoQAAAAAAAIGhAAAAAAACAZ0AAAAAAAKBoQAAAAAAAwGhAAAAAAABAZkAAAAAAAKBoQAAAAAAAYGhAAAAAAADAaEAAAAAAACBoQAAAAAAAQGhAAAAAAAAgZ0AAAAAAACBpQAAAAAAAwGdAAAAAAAAgaUAAAAAAAKBoQAAAAAAAoGZAAAAAAADAZ0AAAAAAAGBoQAAAAAAAoGZAAAAAAADgZ0AAAAAAAGBnQAAAAAAAIGhAAAAAAABgaEAAAAAAAKBoQAAAAAAAAGlAAAAAAAAAaUAAAAAAAOBnQAAAAAAAoGlAAAAAAABgZ0AAAAAAACBpQAAAAAAAYGdAAAAAAABgaUAAAAAAAGBoQAAAAAAA4GhAAAAAAABgaEAAAAAAAEBqQAAAAAAAAGhAAAAAAACgaUAAAAAAAEBqQAAAAAAAYGdAAAAAAACAaEAAAAAAAIBoQAAAAAAAgGhAAAAAAAAgaUAAAAAAAMBnQAAAAAAAgGpAAAAAAABgZ0AAAAAAAMBoQAAAAAAA4GhAAAAAAAAgaUAAAAAAACBoQAAAAAAAYGlAAAAAAABgZ0AAAAAAAKBoQAAAAAAA4GdAAAAAAABgaUAAAAAAAEBpQAAAAAAAQGhAAAAAAADAaUAAAAAAAKBnQAAAAAAAYGhAAAAAAADgaUAAAAAAAEBpQAAAAAAAIGhAAAAAAABAakAAAAAAAMBoQA=="},"type":"scatter3d"}],                        {"template":{"data":{"histogram2dcontour":[{"type":"histogram2dcontour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"choropleth":[{"type":"choropleth","colorbar":{"outlinewidth":0,"ticks":""}}],"histogram2d":[{"type":"histogram2d","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"heatmap":[{"type":"heatmap","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"contourcarpet":[{"type":"contourcarpet","colorbar":{"outlinewidth":0,"ticks":""}}],"contour":[{"type":"contour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"surface":[{"type":"surface","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"mesh3d":[{"type":"mesh3d","colorbar":{"outlinewidth":0,"ticks":""}}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"parcoords":[{"type":"parcoords","line":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolargl":[{"type":"scatterpolargl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"scattergeo":[{"type":"scattergeo","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolar":[{"type":"scatterpolar","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"scattergl":[{"type":"scattergl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatter3d":[{"type":"scatter3d","line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermap":[{"type":"scattermap","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterternary":[{"type":"scatterternary","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattercarpet":[{"type":"scattercarpet","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"type":"carpet"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}],"barpolar":[{"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"pie":[{"automargin":true,"type":"pie"}]},"layout":{"autotypenumbers":"strict","colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"hovermode":"closest","hoverlabel":{"align":"left"},"paper_bgcolor":"white","plot_bgcolor":"#E5ECF6","polar":{"bgcolor":"#E5ECF6","angularaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"radialaxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"ternary":{"bgcolor":"#E5ECF6","aaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"baxis":{"gridcolor":"white","linecolor":"white","ticks":""},"caxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]]},"xaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"yaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"scene":{"xaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"yaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"zaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"geo":{"bgcolor":"white","landcolor":"#E5ECF6","subunitcolor":"white","showland":true,"showlakes":true,"lakecolor":"white"},"title":{"x":0.05},"margin":{"b":0,"l":0,"r":0,"t":30}}},"scene":{"domain":{"x":[0.0,1.0],"y":[0.0,1.0]},"xaxis":{"title":{"text":"Bill length (mm)"}},"yaxis":{"title":{"text":"Bill depth (mm)"}},"zaxis":{"title":{"text":"Flipper length (mm)"}}},"legend":{"title":{"text":"species"},"tracegroupgap":0}},                        {"responsive": true}                    ).then(function(){
+                            
+var gd = document.getElementById('bb144fa6-ecf1-4ec8-9523-3cc194fe983f');
+var x = new MutationObserver(function (mutations, observer) {{
+        var display = window.getComputedStyle(gd).display;
+        if (!display || display === 'none') {{
+            console.log([gd, 'removed!']);
+            Plotly.purge(gd);
+            observer.disconnect();
+        }}
+}});
+
+// Listen for the removal of the full notebook cells
+var notebookContainer = gd.closest('#notebook-container');
+if (notebookContainer) {{
+    x.observe(notebookContainer, {childList: true});
+}}
+
+// Listen for the clearing of the current output cell
+var outputEl = gd.closest('.output');
+if (outputEl) {{
+    x.observe(outputEl, {childList: true});
+}}
+
+                        })                };            </script>        </div>
+</div>
+</div>
+<p>The Gentoos form a group of their own. The Adélies and Chinstraps are mostly separate, but touch.</p>
+</section>
+</section>
+<section id="features-and-target" class="level2">
+<h2 class="anchored" data-anchor-id="features-and-target">Features and target</h2>
+<p>As in the previous post, the features go in <code>X</code> and the target goes in <code>y</code>:</p>
+<div id="3b9752df" class="cell" data-execution_count="5">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>X <span class="op">=</span> penguins_subset[features]</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> penguins_subset[target]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>In the previous post <code>y</code> contained numbers. Here it contains text labels, which scikit-learn’s classifiers accept as they are.</p>
+</section>
+<section id="the-logistic-regression-model" class="level2">
+<h2 class="anchored" data-anchor-id="the-logistic-regression-model">The logistic regression model</h2>
+<p>Linear regression predicts a number that can be anything from minus to plus infinity. For classification, we want a probability between 0 and 1 for each class instead. Logistic regression does this.</p>
+<section id="two-classes" class="level3">
+<h3 class="anchored" data-anchor-id="two-classes">Two classes</h3>
+<p>Let’s start with two species, Adélie and Chinstrap, and one feature, bill length.</p>
+<p>Logistic regression starts with the same linear combination as linear regression, <span class="math inline">\(\beta_0 + \beta_1 X_1\)</span>, but passes it through the logistic (sigmoid) function, which squeezes any number into a value between 0 and 1 <span class="citation" data-cites="wiki-logistic"><a href="#ref-wiki-logistic" role="doc-biblioref">[2]</a></span>:</p>
+<p><span class="math display">\[p = \frac{1}{1 + e^{-(\beta_0 + \beta_1 X_1)}}\]</span></p>
+<ul>
+<li><span class="math inline">\(p\)</span> is the probability that the penguin is a Chinstrap (and <span class="math inline">\(1 - p\)</span> that it is an Adélie).</li>
+<li><span class="math inline">\(X_1\)</span> is the feature (bill length).</li>
+<li><span class="math inline">\(\beta_0\)</span> and <span class="math inline">\(\beta_1\)</span> are the intercept and the coefficient.</li>
+</ul>
+<p>The linear part is still in there. Rewriting the formula gives:</p>
+<p><span class="math display">\[\log\left(\frac{p}{1 - p}\right) = \beta_0 + \beta_1 X_1\]</span></p>
+<p><span class="math inline">\(\frac{p}{1-p}\)</span> are the odds, and their logarithm is the log-odds. So logistic regression is a linear model of the log-odds: <span class="math inline">\(\beta_1\)</span> is the change in log-odds for each extra millimetre of bill.</p>
+<p>To see what this looks like, we fit it to the Adélies and Chinstraps:</p>
+<div id="bd52ddac" class="cell" data-execution_count="6">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.linear_model <span class="im">import</span> LogisticRegression</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>two_species <span class="op">=</span> penguins_subset[penguins_subset[target].isin([<span class="st">"Adelie"</span>, <span class="st">"Chinstrap"</span>])]</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>model_two <span class="op">=</span> LogisticRegression().fit(</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>    two_species[[<span class="st">"bill_length_mm"</span>]], two_species[target]</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a><span class="co"># predict_proba() gives a probability for each class, in the order of classes_</span></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>lengths <span class="op">=</span> pd.DataFrame({<span class="st">"bill_length_mm"</span>: np.linspace(<span class="dv">32</span>, <span class="dv">60</span>, <span class="dv">200</span>)})</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>p_chinstrap <span class="op">=</span> model_two.predict_proba(lengths)[:, <span class="dv">1</span>]</span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>is_chinstrap <span class="op">=</span> (two_species[target] <span class="op">==</span> <span class="st">"Chinstrap"</span>).astype(<span class="bu">int</span>)</span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>plt.scatter(two_species[<span class="st">"bill_length_mm"</span>], is_chinstrap, alpha<span class="op">=</span><span class="fl">0.3</span>)</span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>plt.plot(lengths, p_chinstrap, color<span class="op">=</span><span class="st">"black"</span>)</span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>plt.xlabel(<span class="st">"Bill length (mm)"</span>)</span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>plt.ylabel(<span class="st">"Probability of Chinstrap"</span>)</span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="index_files/figure-html/cell-7-output-1.png" width="590" height="431" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The points are the penguins, at 0 for Adélie and 1 for Chinstrap. The S-shaped curve is the predicted probability of being a Chinstrap. The model predicts the class with the highest probability, so the decision boundary is where the curve crosses 0.5:</p>
+<div id="4ee3ad01" class="cell" data-execution_count="7">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>boundary <span class="op">=</span> <span class="op">-</span>model_two.intercept_[<span class="dv">0</span>] <span class="op">/</span> model_two.coef_[<span class="dv">0</span>][<span class="dv">0</span>]</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Decision boundary: </span><span class="sc">{</span>boundary<span class="sc">:.1f}</span><span class="ss"> mm"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Decision boundary: 44.1 mm</code></pre>
+</div>
+</div>
+<p>A penguin with a bill longer than about 44 mm is predicted to be a Chinstrap, and one with a shorter bill an Adélie.</p>
+</section>
+<section id="three-classes" class="level3">
+<h3 class="anchored" data-anchor-id="three-classes">Three classes</h3>
+<p>With three species, the model has a separate linear combination for each class <span class="math inline">\(k\)</span>, here with all three features:</p>
+<p><span class="math display">\[z_k = \beta_{0,k} + \beta_{1,k} X_1 + \beta_{2,k} X_2 + \beta_{3,k} X_3\]</span></p>
+<p>The softmax function turns these three numbers into three probabilities that add up to 1:</p>
+<p><span class="math display">\[p_k = \frac{e^{z_k}}{\sum_j e^{z_j}}\]</span></p>
+<p>The species with the highest <span class="math inline">\(z_k\)</span> gets the highest probability. Only the differences between the <span class="math inline">\(z_k\)</span> matter: adding the same number to all three gives the same probabilities. So a coefficient tells us how a feature makes one species more likely <em>compared with the others</em>.</p>
+<p>This is called multinomial logistic regression. scikit-learn does this automatically when the target has more than two classes <span class="citation" data-cites="sklearn-logistic"><a href="#ref-sklearn-logistic" role="doc-biblioref">[3]</a></span>.</p>
+</section>
+<section id="fitting" class="level3">
+<h3 class="anchored" data-anchor-id="fitting">Fitting</h3>
+<p>For linear regression, there is a formula for the coefficients. For logistic regression, there isn’t. Instead, an iterative solver searches for the coefficients that give the actual species of the training penguins the highest probability (maximum likelihood). This is the same as minimising the log loss, also called cross-entropy.</p>
+<p>By default, <code>LogisticRegression</code> also adds a penalty that keeps the coefficients small, like Ridge regression in the previous post. We’ll see below why that matters for these penguins.</p>
+</section>
+</section>
+<section id="checking-the-assumptions" class="level2">
+<h2 class="anchored" data-anchor-id="checking-the-assumptions">Checking the assumptions</h2>
+<p>Logistic regression doesn’t assume that the residuals are normally distributed or that their spread is constant. What it does need:</p>
+<ol type="1">
+<li><strong>The target is categorical.</strong> The species is.</li>
+<li><strong>Linearity in the log-odds.</strong> The boundaries between the classes are then straight lines with two features, and flat planes with three. In the 3D plot, flat planes between the groups look like they would work.</li>
+<li><strong>Independence of observations.</strong> As in the <a href="../../posts/2026-12-09-penguins-linear-regression/index.html#independence-of-errors">previous post</a>, this depends on how the data was collected and can’t be checked from the measurements.</li>
+<li><strong>No multicollinearity.</strong></li>
+<li><strong>No complete separation.</strong></li>
+</ol>
+<p>The last two need a closer look.</p>
+<section id="no-multicollinearity" class="level3">
+<h3 class="anchored" data-anchor-id="no-multicollinearity">No multicollinearity</h3>
+<p>As explained in the <a href="../../posts/2026-12-09-penguins-linear-regression/index.html#no-multicollinearity">previous post</a>, strongly correlated features make the coefficients unreliable. Now that we have three features, we can check this. The correlations:</p>
+<div id="e32249d9" class="cell" data-execution_count="8">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>X.corr().<span class="bu">round</span>(<span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display" data-execution_count="8">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">bill_length_mm</th>
+<th data-quarto-table-cell-role="th">bill_depth_mm</th>
+<th data-quarto-table-cell-role="th">flipper_length_mm</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<th data-quarto-table-cell-role="th">bill_length_mm</th>
+<td>1.00</td>
+<td>-0.24</td>
+<td>0.66</td>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">bill_depth_mm</th>
+<td>-0.24</td>
+<td>1.00</td>
+<td>-0.58</td>
+</tr>
+<tr class="odd">
+<th data-quarto-table-cell-role="th">flipper_length_mm</th>
+<td>0.66</td>
+<td>-0.58</td>
+<td>1.00</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Flipper length is moderately correlated with bill length (0.66) and with bill depth (−0.58). Bill length and bill depth are hardly correlated (−0.24).</p>
+<p>Over all penguins, longer flippers go with shallower bills. That comes from the Gentoos, which have long flippers and shallow bills. Within each species, the correlations are all positive:</p>
+<div id="4620d432" class="cell" data-execution_count="9">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>penguins_subset.groupby(target)[features].corr().<span class="bu">round</span>(<span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display" data-execution_count="9">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">bill_length_mm</th>
+<th data-quarto-table-cell-role="th">bill_depth_mm</th>
+<th data-quarto-table-cell-role="th">flipper_length_mm</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">species</th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<th rowspan="3" data-quarto-table-cell-role="th" data-valign="top">Adelie</th>
+<th data-quarto-table-cell-role="th">bill_length_mm</th>
+<td>1.00</td>
+<td>0.39</td>
+<td>0.33</td>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">bill_depth_mm</th>
+<td>0.39</td>
+<td>1.00</td>
+<td>0.31</td>
+</tr>
+<tr class="odd">
+<th data-quarto-table-cell-role="th">flipper_length_mm</th>
+<td>0.33</td>
+<td>0.31</td>
+<td>1.00</td>
+</tr>
+<tr class="even">
+<th rowspan="3" data-quarto-table-cell-role="th" data-valign="top">Chinstrap</th>
+<th data-quarto-table-cell-role="th">bill_length_mm</th>
+<td>1.00</td>
+<td>0.65</td>
+<td>0.47</td>
+</tr>
+<tr class="odd">
+<th data-quarto-table-cell-role="th">bill_depth_mm</th>
+<td>0.65</td>
+<td>1.00</td>
+<td>0.58</td>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">flipper_length_mm</th>
+<td>0.47</td>
+<td>0.58</td>
+<td>1.00</td>
+</tr>
+<tr class="odd">
+<th rowspan="3" data-quarto-table-cell-role="th" data-valign="top">Gentoo</th>
+<th data-quarto-table-cell-role="th">bill_length_mm</th>
+<td>1.00</td>
+<td>0.64</td>
+<td>0.66</td>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">bill_depth_mm</th>
+<td>0.64</td>
+<td>1.00</td>
+<td>0.71</td>
+</tr>
+<tr class="odd">
+<th data-quarto-table-cell-role="th">flipper_length_mm</th>
+<td>0.66</td>
+<td>0.71</td>
+<td>1.00</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Within a species, bigger penguins are bigger all round. Combining the species reverses the direction. This is an example of Simpson’s paradox <span class="citation" data-cites="wiki-simpson"><a href="#ref-wiki-simpson" role="doc-biblioref">[4]</a></span>.</p>
+<p>Correlations only compare features in pairs. The variance inflation factor (VIF) checks how well each feature can be predicted from <em>all</em> the others <span class="citation" data-cites="wiki-vif"><a href="#ref-wiki-vif" role="doc-biblioref">[5]</a></span>. For each feature, we fit a linear regression that predicts it from the other features, and use its <span class="math inline">\(R^2\)</span>:</p>
+<p><span class="math display">\[\text{VIF}_j = \frac{1}{1 - R^2_j}\]</span></p>
+<p>If the other features predict a feature well (<span class="math inline">\(R^2\)</span> close to 1), the VIF is large and the feature adds little new information. A VIF of 1 means no correlation. A common rule of thumb is that a VIF above 5 or 10 is a problem.</p>
+<p>We can calculate it with the <code>LinearRegression</code> from the previous post:</p>
+<div id="ab7ace65" class="cell" data-execution_count="10">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.linear_model <span class="im">import</span> LinearRegression</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> vif(data):</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>    values <span class="op">=</span> {}</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> column <span class="kw">in</span> data.columns:</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>        others <span class="op">=</span> data.drop(columns<span class="op">=</span>column)</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>        r2 <span class="op">=</span> LinearRegression().fit(others, data[column]).score(others, data[column])</span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>        values[column] <span class="op">=</span> <span class="dv">1</span> <span class="op">/</span> (<span class="dv">1</span> <span class="op">-</span> r2)</span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> pd.Series(values).<span class="bu">round</span>(<span class="dv">2</span>)</span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>vif(X)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display" data-execution_count="10">
+<pre><code>bill_length_mm       1.87
+bill_depth_mm        1.61
+flipper_length_mm    2.67
+dtype: float64</code></pre>
+</div>
+</div>
+<p>All three VIFs are well below 5, so multicollinearity is not a problem.</p>
+</section>
+<section id="no-complete-separation" class="level3">
+<h3 class="anchored" data-anchor-id="no-complete-separation">No complete separation</h3>
+<p>If a straight line (or with three features, a flat plane) can separate one class from the others without any mistakes, the classes are completely separated. That sounds like a good thing, but it is a problem for fitting. The model can always push the probabilities on either side a bit closer to 0 and 1 by making the coefficients bigger, so without a penalty they keep growing.</p>
+<p>The 3D plot suggests that this is the case for the Gentoos. We’ll check it after fitting the model.</p>
+</section>
+</section>
+<section id="training-and-test-sets" class="level2">
+<h2 class="anchored" data-anchor-id="training-and-test-sets">Training and test sets</h2>
+<p>We want to know how well the model works on penguins it hasn’t seen, so we keep a test set apart, as in the previous post.</p>
+<p>Because the classes are unbalanced, we use <code>stratify=y</code>. This keeps the proportion of each species the same in both sets, so the test set doesn’t end up with very few Chinstraps by chance.</p>
+<p>The test set is used only once, at the very end. Everything else, including choosing the features, uses the training set. If we chose the features based on the test set, the test set would no longer tell us how the model does on new penguins.</p>
+<div id="676f2fe8" class="cell" data-execution_count="11">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.model_selection <span class="im">import</span> train_test_split</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>X_train, X_test, y_train, y_test <span class="op">=</span> train_test_split(</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>    X, y, random_state<span class="op">=</span><span class="dv">0</span>, stratify<span class="op">=</span>y</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(y_train.value_counts())</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>()</span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(y_test.value_counts())</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>species
+Adelie       113
+Gentoo        92
+Chinstrap     51
+Name: count, dtype: int64
+
+species
+Adelie       38
+Gentoo       31
+Chinstrap    17
+Name: count, dtype: int64</code></pre>
+</div>
+</div>
+</section>
+<section id="scaling-the-features" class="level2">
+<h2 class="anchored" data-anchor-id="scaling-the-features">Scaling the features</h2>
+<p>The penalty works on the size of the coefficients, and the size of a coefficient depends on the units of its feature. Flipper lengths are around 200 mm, bill depths around 17 mm. To make the penalty treat all features equally, we put them on the same scale first. <code>StandardScaler</code> subtracts the mean of each feature and divides by its standard deviation.</p>
+<p>The scaler must learn the means and standard deviations from the training data only. Otherwise, information from the test data leaks into the model. A pipeline takes care of this: <code>fit()</code> fits the scaler and then the model on the training data, and <code>predict()</code> scales new data with the means and standard deviations from the training data.</p>
+<div id="8ce10e52" class="cell" data-execution_count="12">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.pipeline <span class="im">import</span> make_pipeline</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.preprocessing <span class="im">import</span> StandardScaler</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> make_model():</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> make_pipeline(StandardScaler(), LogisticRegression())</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="choosing-the-features" class="level2">
+<h2 class="anchored" data-anchor-id="choosing-the-features">Choosing the features</h2>
+<p>Do we need all three features, or are two enough? And does flipper length add much to the two bill measurements?</p>
+<p>To compare feature sets, we use <strong>cross-validation</strong> on the training set. It splits the training set into five parts (folds), fits the model on four of them, tests it on the fifth, and repeats this so that each fold is used for testing once. This gives five scores instead of one, which shows how much the result varies. <code>StratifiedKFold</code> keeps the proportion of each species the same in every fold.</p>
+<p>As a baseline, <code>DummyClassifier</code> always predicts the most common species, Adélie. A useful model should do much better than that.</p>
+<div id="8287bafd" class="cell" data-execution_count="13">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.dummy <span class="im">import</span> DummyClassifier</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.model_selection <span class="im">import</span> StratifiedKFold, cross_val_score</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>folds <span class="op">=</span> StratifiedKFold(n_splits<span class="op">=</span><span class="dv">5</span>, shuffle<span class="op">=</span><span class="va">True</span>, random_state<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>feature_sets <span class="op">=</span> {</span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"length + depth"</span>: [<span class="st">"bill_length_mm"</span>, <span class="st">"bill_depth_mm"</span>],</span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">"length + flipper"</span>: [<span class="st">"bill_length_mm"</span>, <span class="st">"flipper_length_mm"</span>],</span>
+<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">"depth + flipper"</span>: [<span class="st">"bill_depth_mm"</span>, <span class="st">"flipper_length_mm"</span>],</span>
+<span id="cb19-10"><a href="#cb19-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">"length + depth + flipper"</span>: features,</span>
+<span id="cb19-11"><a href="#cb19-11" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb19-12"><a href="#cb19-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-13"><a href="#cb19-13" aria-hidden="true" tabindex="-1"></a>baseline <span class="op">=</span> cross_val_score(</span>
+<span id="cb19-14"><a href="#cb19-14" aria-hidden="true" tabindex="-1"></a>    DummyClassifier(strategy<span class="op">=</span><span class="st">"most_frequent"</span>), X_train, y_train, cv<span class="op">=</span>folds</span>
+<span id="cb19-15"><a href="#cb19-15" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb19-16"><a href="#cb19-16" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span><span class="st">'baseline'</span><span class="sc">:26}</span><span class="ss"> </span><span class="sc">{</span>baseline<span class="sc">.</span>mean()<span class="sc">:.3f}</span><span class="ss"> ± </span><span class="sc">{</span>baseline<span class="sc">.</span>std()<span class="sc">:.3f}</span><span class="ss">"</span>)</span>
+<span id="cb19-17"><a href="#cb19-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-18"><a href="#cb19-18" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, columns <span class="kw">in</span> feature_sets.items():</span>
+<span id="cb19-19"><a href="#cb19-19" aria-hidden="true" tabindex="-1"></a>    scores <span class="op">=</span> cross_val_score(make_model(), X_train[columns], y_train, cv<span class="op">=</span>folds)</span>
+<span id="cb19-20"><a href="#cb19-20" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>name<span class="sc">:26}</span><span class="ss"> </span><span class="sc">{</span>scores<span class="sc">.</span>mean()<span class="sc">:.3f}</span><span class="ss"> ± </span><span class="sc">{</span>scores<span class="sc">.</span>std()<span class="sc">:.3f}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>baseline                   0.441 ± 0.009
+length + depth             0.961 ± 0.025
+length + flipper           0.957 ± 0.029
+depth + flipper            0.824 ± 0.031
+length + depth + flipper   0.980 ± 0.012</code></pre>
+</div>
+</div>
+<p>The numbers are the average accuracy over the five folds, ± the standard deviation.</p>
+<ul>
+<li>The baseline gets 44% right, the proportion of Adélies.</li>
+<li>Depth and flipper length together get only 82%. As the strip plots showed, both separate the Gentoos, but neither separates Adélies from Chinstraps.</li>
+<li>Bill length with either depth or flipper length gets about 96%.</li>
+<li>All three features together get 98%, with less variation between folds.</li>
+</ul>
+<p>So we use all three features.</p>
+</section>
+<section id="fitting-the-model" class="level2">
+<h2 class="anchored" data-anchor-id="fitting-the-model">Fitting the model</h2>
+<div id="777e017b" class="cell" data-execution_count="14">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> make_model()</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>model.fit(X_train, y_train)</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a><span class="co"># The last step of the pipeline is the logistic regression</span></span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>logistic <span class="op">=</span> model[<span class="op">-</span><span class="dv">1</span>]</span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>coefficients <span class="op">=</span> pd.DataFrame(</span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a>    logistic.coef_, index<span class="op">=</span>logistic.classes_, columns<span class="op">=</span>features</span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a>coefficients[<span class="st">"intercept"</span>] <span class="op">=</span> logistic.intercept_</span>
+<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a>coefficients.<span class="bu">round</span>(<span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display" data-execution_count="14">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">bill_length_mm</th>
+<th data-quarto-table-cell-role="th">bill_depth_mm</th>
+<th data-quarto-table-cell-role="th">flipper_length_mm</th>
+<th data-quarto-table-cell-role="th">intercept</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<th data-quarto-table-cell-role="th">Adelie</th>
+<td>-2.58</td>
+<td>1.79</td>
+<td>-0.49</td>
+<td>0.27</td>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">Chinstrap</th>
+<td>1.91</td>
+<td>0.24</td>
+<td>-1.38</td>
+<td>0.30</td>
+</tr>
+<tr class="odd">
+<th data-quarto-table-cell-role="th">Gentoo</th>
+<td>0.68</td>
+<td>-2.03</td>
+<td>1.87</td>
+<td>-0.57</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>There is one row of coefficients for each species. Because the features are scaled, the coefficients are per standard deviation and can be compared with each other. The largest for each species:</p>
+<ul>
+<li><strong>Adélie:</strong> negative for bill length (−2.58), positive for bill depth (1.79). A shorter, deeper bill makes Adélie more likely.</li>
+<li><strong>Chinstrap:</strong> positive for bill length (1.91), negative for flipper length (−1.38). A long bill with relatively short flippers makes Chinstrap more likely.</li>
+<li><strong>Gentoo:</strong> negative for bill depth (−2.03), positive for flipper length (1.87). A shallow bill and long flippers make Gentoo more likely.</li>
+</ul>
+<p>Each coefficient is the effect of one feature with the other two held constant. That’s why the Chinstrap coefficient for flipper length is negative, even though Chinstrap flippers are a bit longer than Adélie flippers on average: for the length of their bills, Chinstraps have short flippers.</p>
+<section id="why-the-penalty-matters-here" class="level3">
+<h3 class="anchored" data-anchor-id="why-the-penalty-matters-here">Why the penalty matters here</h3>
+<p>To check for complete separation, we fit the model again with a weaker penalty. In scikit-learn, <code>C</code> is the inverse of the penalty strength: the default is 1, and a larger <code>C</code> means a weaker penalty.</p>
+<div id="627036c5" class="cell" data-execution_count="15">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> C <span class="kw">in</span> [<span class="dv">1</span>, <span class="dv">100</span>, <span class="dv">10000</span>]:</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>    weak <span class="op">=</span> make_pipeline(StandardScaler(), LogisticRegression(C<span class="op">=</span>C, max_iter<span class="op">=</span><span class="dv">10000</span>))</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>    weak.fit(X_train, y_train)</span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>    largest <span class="op">=</span> np.<span class="bu">abs</span>(weak[<span class="op">-</span><span class="dv">1</span>].coef_).<span class="bu">max</span>()</span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"C = </span><span class="sc">{</span>C<span class="sc">:&gt;5}</span><span class="ss">: largest coefficient </span><span class="sc">{</span>largest<span class="sc">:.1f}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>C =     1: largest coefficient 2.6
+C =   100: largest coefficient 8.5
+C = 10000: largest coefficient 13.8</code></pre>
+</div>
+</div>
+<p>The weaker the penalty, the larger the coefficients get, because the Gentoos can be separated from the other two species without any mistakes. Without a penalty, they would keep growing. With the default penalty, they stay at a sensible size.</p>
+</section>
+</section>
+<section id="evaluating-the-model" class="level2">
+<h2 class="anchored" data-anchor-id="evaluating-the-model">Evaluating the model</h2>
+<p>Now, finally, the test set:</p>
+<div id="9ae50299" class="cell" data-execution_count="16">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.metrics <span class="im">import</span> accuracy_score</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>y_pred <span class="op">=</span> model.predict(X_test)</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Accuracy: </span><span class="sc">{</span>accuracy_score(y_test, y_pred)<span class="sc">:.2f}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Accuracy: 0.99</code></pre>
+</div>
+</div>
+<p>The model classifies 99% of the test penguins correctly, 85 of 86. The baseline would get 44%.</p>
+<p>With unbalanced classes, accuracy alone can hide problems. A <strong>confusion matrix</strong> shows which species get mixed up:</p>
+<div id="1a3fa6ad" class="cell" data-execution_count="17">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.metrics <span class="im">import</span> ConfusionMatrixDisplay</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>ConfusionMatrixDisplay.from_predictions(y_test, y_pred, cmap<span class="op">=</span><span class="st">"Blues"</span>)</span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="index_files/figure-html/cell-18-output-1.png" width="554" height="431" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The rows are the actual species and the columns the predicted species, so the diagonal shows the correct predictions. The only mistake is one Adélie predicted to be a Chinstrap.</p>
+<p>The classification report gives three measures for each species:</p>
+<ul>
+<li><strong>Precision:</strong> of the penguins predicted as this species, the proportion that actually are.</li>
+<li><strong>Recall:</strong> of the penguins that are this species, the proportion the model finds.</li>
+<li><strong>F1-score:</strong> a combination of precision and recall (their harmonic mean).</li>
+</ul>
+<div id="a694a54f" class="cell" data-execution_count="18">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.metrics <span class="im">import</span> classification_report</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(classification_report(y_test, y_pred))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>              precision    recall  f1-score   support
+
+      Adelie       1.00      0.97      0.99        38
+   Chinstrap       0.94      1.00      0.97        17
+      Gentoo       1.00      1.00      1.00        31
+
+    accuracy                           0.99        86
+   macro avg       0.98      0.99      0.99        86
+weighted avg       0.99      0.99      0.99        86
+</code></pre>
+</div>
+</div>
+<p>The one mistake shows up twice: as a lower recall for Adélies (37 of 38 found) and a lower precision for Chinstraps (17 of 18 predicted Chinstraps are Chinstraps).</p>
+<p>The test penguins in 3D, coloured by their predicted species, with the mistake shown as a cross:</p>
+<div id="621cc7fb" class="cell" data-execution_count="19">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>test_results <span class="op">=</span> X_test.assign(</span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>    predicted<span class="op">=</span>y_pred,</span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>    actual<span class="op">=</span>y_test,</span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a>    result<span class="op">=</span>np.where(y_test <span class="op">==</span> y_pred, <span class="st">"correct"</span>, <span class="st">"wrong"</span>),</span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a>fig_test <span class="op">=</span> px.scatter_3d(</span>
+<span id="cb29-8"><a href="#cb29-8" aria-hidden="true" tabindex="-1"></a>    test_results,</span>
+<span id="cb29-9"><a href="#cb29-9" aria-hidden="true" tabindex="-1"></a>    x<span class="op">=</span><span class="st">"bill_length_mm"</span>, y<span class="op">=</span><span class="st">"bill_depth_mm"</span>, z<span class="op">=</span><span class="st">"flipper_length_mm"</span>,</span>
+<span id="cb29-10"><a href="#cb29-10" aria-hidden="true" tabindex="-1"></a>    color<span class="op">=</span><span class="st">"predicted"</span>, color_discrete_map<span class="op">=</span>colours,</span>
+<span id="cb29-11"><a href="#cb29-11" aria-hidden="true" tabindex="-1"></a>    symbol<span class="op">=</span><span class="st">"result"</span>, symbol_map<span class="op">=</span>{<span class="st">"correct"</span>: <span class="st">"circle"</span>, <span class="st">"wrong"</span>: <span class="st">"x"</span>},</span>
+<span id="cb29-12"><a href="#cb29-12" aria-hidden="true" tabindex="-1"></a>    hover_data<span class="op">=</span>[<span class="st">"actual"</span>], labels<span class="op">=</span>labels,</span>
+<span id="cb29-13"><a href="#cb29-13" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb29-14"><a href="#cb29-14" aria-hidden="true" tabindex="-1"></a>fig_test.update_traces(marker_size<span class="op">=</span><span class="dv">4</span>)</span>
+<span id="cb29-15"><a href="#cb29-15" aria-hidden="true" tabindex="-1"></a>fig_test.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display">
+<div style="height:525px; width:100%;">            <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script><script>if (window.MathJax && window.MathJax.Hub && window.MathJax.Hub.Config) {window.MathJax.Hub.Config({SVG: {font: "STIX-Web"}});}</script>                <script>window.PlotlyConfig = {MathJaxConfig: 'local'};</script>
+        <script charset="utf-8" src="https://cdn.plot.ly/plotly-4.1.1.min.js" integrity="sha256-O24V1F27f8pb0glCkelh3cVHLNiHAJ5gCaVtq2aNch8=" crossorigin="anonymous"></script>                <div id="c6a58958-f33a-449a-9abe-5aa332b6cdaf" class="plotly-graph-div" style="height:100%; width:100%;"></div>            <script>                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("c6a58958-f33a-449a-9abe-5aa332b6cdaf")) {                    Plotly.newPlot(                        "c6a58958-f33a-449a-9abe-5aa332b6cdaf",                        [{"customdata":[["Adelie"]],"hovertemplate":"predicted=Chinstrap\u003cbr\u003eresult=wrong\u003cbr\u003eBill length (mm)=%{x}\u003cbr\u003eBill depth (mm)=%{y}\u003cbr\u003eFlipper length (mm)=%{z}\u003cbr\u003eactual=%{customdata[0]}\u003cextra\u003e\u003c\u002fextra\u003e","legendgroup":"Chinstrap, wrong","marker":{"color":"purple","symbol":"x","size":4},"mode":"markers","name":"Chinstrap, wrong","scene":"scene","showlegend":true,"x":{"dtype":"f8","bdata":"ZmZmZmbmRkA="},"y":{"dtype":"f8","bdata":"ZmZmZmbmMkA="},"z":{"dtype":"f8","bdata":"AAAAAACgaEA="},"type":"scatter3d"},{"customdata":[["Chinstrap"],["Chinstrap"],["Chinstrap"],["Chinstrap"],["Chinstrap"],["Chinstrap"],["Chinstrap"],["Chinstrap"],["Chinstrap"],["Chinstrap"],["Chinstrap"],["Chinstrap"],["Chinstrap"],["Chinstrap"],["Chinstrap"],["Chinstrap"],["Chinstrap"]],"hovertemplate":"predicted=Chinstrap\u003cbr\u003eresult=correct\u003cbr\u003eBill length (mm)=%{x}\u003cbr\u003eBill depth (mm)=%{y}\u003cbr\u003eFlipper length (mm)=%{z}\u003cbr\u003eactual=%{customdata[0]}\u003cextra\u003e\u003c\u002fextra\u003e","legendgroup":"Chinstrap, correct","marker":{"color":"purple","symbol":"circle","size":4},"mode":"markers","name":"Chinstrap, correct","scene":"scene","showlegend":true,"x":{"dtype":"f8","bdata":"MzMzMzPzRkCamZmZmZlFQGZmZmZmZkdAmpmZmZkZSUBmZmZmZiZJQGZmZmZmZkpAmpmZmZnZRkCamZmZmVlKQJqZmZmZWUdAAAAAAABARUAAAAAAAEBJQM3MzMzMzEZAMzMzMzOzRkBmZmZmZmZJQJqZmZmZ2UlAmpmZmZmZSEAAAAAAAABKQA=="},"y":{"dtype":"f8","bdata":"mpmZmZkZMUCamZmZmZkwQAAAAAAAgDBAzczMzMzMMkAAAAAAAAA0QAAAAAAAADRAzczMzMxMMUDNzMzMzMwzQGZmZmZm5jFAMzMzMzOzMEBmZmZmZmYyQGZmZmZmZjNAMzMzMzOzMkAAAAAAAIAyQM3MzMzMTDRAMzMzMzMzMkCamZmZmRkyQA=="},"z":{"dtype":"f8","bdata":"AAAAAADAZ0AAAAAAAGBnQAAAAAAAoGdAAAAAAABAaUAAAAAAAKBoQAAAAAAAoGlAAAAAAAAgaEAAAAAAAKBoQAAAAAAAYGhAAAAAAABgZ0AAAAAAAABpQAAAAAAAQGhAAAAAAACAZ0AAAAAAACBpQAAAAAAAQGhAAAAAAABgaEAAAAAAACBpQA=="},"type":"scatter3d"},{"customdata":[["Adelie"],["Adelie"],["Adelie"],["Adelie"],["Adelie"],["Adelie"],["Adelie"],["Adelie"],["Adelie"],["Adelie"],["Adelie"],["Adelie"],["Adelie"],["Adelie"],["Adelie"],["Adelie"],["Adelie"],["Adelie"],["Adelie"],["Adelie"],["Adelie"],["Adelie"],["Adelie"],["Adelie"],["Adelie"],["Adelie"],["Adelie"],["Adelie"],["Adelie"],["Adelie"],["Adelie"],["Adelie"],["Adelie"],["Adelie"],["Adelie"],["Adelie"],["Adelie"]],"hovertemplate":"predicted=Adelie\u003cbr\u003eresult=correct\u003cbr\u003eBill length (mm)=%{x}\u003cbr\u003eBill depth (mm)=%{y}\u003cbr\u003eFlipper length (mm)=%{z}\u003cbr\u003eactual=%{customdata[0]}\u003cextra\u003e\u003c\u002fextra\u003e","legendgroup":"Adelie, correct","marker":{"color":"darkorange","symbol":"circle","size":4},"mode":"markers","name":"Adelie, correct","scene":"scene","showlegend":true,"x":{"dtype":"f8","bdata":"MzMzMzPzQUBmZmZmZuZCQM3MzMzMjEFAZmZmZmbmQkAAAAAAAEBCQAAAAAAAwENAmpmZmZnZQ0CamZmZmRlEQJqZmZmZWUJAzczMzMyMRUDNzMzMzAxAQJqZmZmZ2UFAZmZmZmamQkBmZmZmZiZDQM3MzMzMTENAAAAAAADAQUDNzMzMzExCQM3MzMzMTERAzczMzMxMQkAAAAAAAIBBQAAAAAAAwENAzczMzMzMQkDNzMzMzMxDQDMzMzMzc0RAzczMzMyMREDNzMzMzExBQAAAAAAAQEJAMzMzMzOzREAzMzMzM\u002fNBQJqZmZmZGUVAzczMzMxMREAzMzMzM3NDQJqZmZmZ2UNAmpmZmZkZQkAAAAAAAABCQGZmZmZmZkJAMzMzMzPzQkA="},"y":{"dtype":"f8","bdata":"MzMzMzMzM0DNzMzMzEwyQGZmZmZmZjNAmpmZmZkZMUCamZmZmZkwQM3MzMzMzDFAZmZmZmZmMkCamZmZmRk0QM3MzMzMzDJAMzMzMzMzM0AAAAAAAAAvQAAAAAAAADFAzczMzMzMMEAzMzMzMzMzQAAAAAAAADFAMzMzMzMzMEBmZmZmZmYyQDMzMzMzMzFAzczMzMzMMUBmZmZmZuYxQDMzMzMzszBAmpmZmZkZM0AzMzMzM7MxQGZmZmZm5jJAmpmZmZmZMkAzMzMzMzMxQAAAAAAAADJAAAAAAACAMkCamZmZmZkwQAAAAAAAgDJAmpmZmZmZMkDNzMzMzMwyQGZmZmZm5jFAmpmZmZkZMEBmZmZmZuYxQAAAAAAAgDJAmpmZmZmZMkA="},"z":{"dtype":"f8","bdata":"AAAAAACgZ0AAAAAAAMBlQAAAAAAAIGhAAAAAAABAZ0AAAAAAAKBmQAAAAAAAgGdAAAAAAADAZ0AAAAAAAABpQAAAAAAAYGdAAAAAAACgaEAAAAAAAIBnQAAAAAAAoGdAAAAAAAAAaEAAAAAAAKBnQAAAAAAAgGdAAAAAAABgaEAAAAAAAABnQAAAAAAAYGdAAAAAAAAgZ0AAAAAAAABoQAAAAAAAQGZAAAAAAABAaEAAAAAAAEBnQAAAAAAAAGdAAAAAAACgZ0AAAAAAAKBnQAAAAAAAwGZAAAAAAABAaUAAAAAAAMBnQAAAAAAAgGZAAAAAAADgZkAAAAAAAMBnQAAAAAAAIGhAAAAAAABgZ0AAAAAAAMBnQAAAAAAAIGhAAAAAAAAgaEA="},"type":"scatter3d"},{"customdata":[["Gentoo"],["Gentoo"],["Gentoo"],["Gentoo"],["Gentoo"],["Gentoo"],["Gentoo"],["Gentoo"],["Gentoo"],["Gentoo"],["Gentoo"],["Gentoo"],["Gentoo"],["Gentoo"],["Gentoo"],["Gentoo"],["Gentoo"],["Gentoo"],["Gentoo"],["Gentoo"],["Gentoo"],["Gentoo"],["Gentoo"],["Gentoo"],["Gentoo"],["Gentoo"],["Gentoo"],["Gentoo"],["Gentoo"],["Gentoo"],["Gentoo"]],"hovertemplate":"predicted=Gentoo\u003cbr\u003eresult=correct\u003cbr\u003eBill length (mm)=%{x}\u003cbr\u003eBill depth (mm)=%{y}\u003cbr\u003eFlipper length (mm)=%{z}\u003cbr\u003eactual=%{customdata[0]}\u003cextra\u003e\u003c\u002fextra\u003e","legendgroup":"Gentoo, correct","marker":{"color":"teal","symbol":"circle","size":4},"mode":"markers","name":"Gentoo, correct","scene":"scene","showlegend":true,"x":{"dtype":"f8","bdata":"AAAAAAAASUCamZmZmVlIQJqZmZmZGUlAAAAAAABASUCamZmZmRlHQDMzMzMzM0hAZmZmZmZmR0AAAAAAAABJQAAAAAAAQEhAzczMzMzMRUBmZmZmZuZHQGZmZmZmJkdAMzMzMzNzREDNzMzMzAxIQGZmZmZmZkVAZmZmZmZmR0DNzMzMzAxKQDMzMzMzM0dAzczMzMxMR0AAAAAAAABJQAAAAAAAwEhAzczMzMwMSUBmZmZmZmZJQAAAAAAAQEZAAAAAAABAR0BmZmZmZmZHQAAAAAAAwEdAmpmZmZmZR0DNzMzMzMxIQDMzMzMz80hAAAAAAADARkA="},"y":{"dtype":"f8","bdata":"zczMzMzML0BmZmZmZmYvQJqZmZmZmSxAZmZmZmZmLkDNzMzMzMwtQM3MzMzMTDBAmpmZmZkZMECamZmZmZkuQDMzMzMzMyxAzczMzMzMK0AAAAAAAAAuQJqZmZmZmS9AZmZmZmZmK0AzMzMzMzMuQGZmZmZmZixAzczMzMzMLkAAAAAAAAAxQDMzMzMzMy9AZmZmZmZmLEBmZmZmZmYuQDMzMzMzMzBAAAAAAAAALkDNzMzMzEwxQGZmZmZmZi9AmpmZmZmZLUCamZmZmZksQAAAAAAAAC5AZmZmZmZmK0AAAAAAAAAwQJqZmZmZGTBAzczMzMzMK0A="},"z":{"dtype":"f8","bdata":"AAAAAAAAbEAAAAAAAABqQAAAAAAAQGtAAAAAAAAAa0AAAAAAAKBrQAAAAAAAgGtAAAAAAADgakAAAAAAAIBrQAAAAAAAgGtAAAAAAAAga0AAAAAAAOBqQAAAAAAA4GpAAAAAAADAakAAAAAAACBqQAAAAAAAIGpAAAAAAADgakAAAAAAAMBsQAAAAAAAoGtAAAAAAABAakAAAAAAAEBrQAAAAAAAoGxAAAAAAAAgbEAAAAAAAIBsQAAAAAAAIGtAAAAAAAAga0AAAAAAAOBqQAAAAAAAQGtAAAAAAADAakAAAAAAACBsQAAAAAAAoGpAAAAAAABAakA="},"type":"scatter3d"}],                        {"template":{"data":{"histogram2dcontour":[{"type":"histogram2dcontour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"choropleth":[{"type":"choropleth","colorbar":{"outlinewidth":0,"ticks":""}}],"histogram2d":[{"type":"histogram2d","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"heatmap":[{"type":"heatmap","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"contourcarpet":[{"type":"contourcarpet","colorbar":{"outlinewidth":0,"ticks":""}}],"contour":[{"type":"contour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"surface":[{"type":"surface","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"mesh3d":[{"type":"mesh3d","colorbar":{"outlinewidth":0,"ticks":""}}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"parcoords":[{"type":"parcoords","line":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolargl":[{"type":"scatterpolargl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"scattergeo":[{"type":"scattergeo","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolar":[{"type":"scatterpolar","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"scattergl":[{"type":"scattergl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatter3d":[{"type":"scatter3d","line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermap":[{"type":"scattermap","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterternary":[{"type":"scatterternary","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattercarpet":[{"type":"scattercarpet","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"type":"carpet"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}],"barpolar":[{"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"pie":[{"automargin":true,"type":"pie"}]},"layout":{"autotypenumbers":"strict","colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"hovermode":"closest","hoverlabel":{"align":"left"},"paper_bgcolor":"white","plot_bgcolor":"#E5ECF6","polar":{"bgcolor":"#E5ECF6","angularaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"radialaxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"ternary":{"bgcolor":"#E5ECF6","aaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"baxis":{"gridcolor":"white","linecolor":"white","ticks":""},"caxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]]},"xaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"yaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"scene":{"xaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"yaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"zaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"geo":{"bgcolor":"white","landcolor":"#E5ECF6","subunitcolor":"white","showland":true,"showlakes":true,"lakecolor":"white"},"title":{"x":0.05},"margin":{"b":0,"l":0,"r":0,"t":30}}},"scene":{"domain":{"x":[0.0,1.0],"y":[0.0,1.0]},"xaxis":{"title":{"text":"Bill length (mm)"}},"yaxis":{"title":{"text":"Bill depth (mm)"}},"zaxis":{"title":{"text":"Flipper length (mm)"}}},"legend":{"title":{"text":"predicted, result"},"tracegroupgap":0}},                        {"responsive": true}                    ).then(function(){
+                            
+var gd = document.getElementById('c6a58958-f33a-449a-9abe-5aa332b6cdaf');
+var x = new MutationObserver(function (mutations, observer) {{
+        var display = window.getComputedStyle(gd).display;
+        if (!display || display === 'none') {{
+            console.log([gd, 'removed!']);
+            Plotly.purge(gd);
+            observer.disconnect();
+        }}
+}});
+
+// Listen for the removal of the full notebook cells
+var notebookContainer = gd.closest('#notebook-container');
+if (notebookContainer) {{
+    x.observe(notebookContainer, {childList: true});
+}}
+
+// Listen for the clearing of the current output cell
+var outputEl = gd.closest('.output');
+if (outputEl) {{
+    x.observe(outputEl, {childList: true});
+}}
+
+                        })                };            </script>        </div>
+</div>
+</div>
+<p>Logistic regression gives probabilities, not just a predicted species. For the penguin the model got wrong:</p>
+<div id="6dc1e104" class="cell" data-execution_count="20">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>wrong <span class="op">=</span> y_test <span class="op">!=</span> y_pred</span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>probabilities <span class="op">=</span> pd.DataFrame(</span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>    model.predict_proba(X_test[wrong]),</span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a>    index<span class="op">=</span>X_test[wrong].index, columns<span class="op">=</span>logistic.classes_</span>
+<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a>).<span class="bu">round</span>(<span class="dv">2</span>)</span>
+<span id="cb30-7"><a href="#cb30-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-8"><a href="#cb30-8" aria-hidden="true" tabindex="-1"></a>probabilities.insert(<span class="dv">0</span>, <span class="st">"actual"</span>, y_test[wrong])</span>
+<span id="cb30-9"><a href="#cb30-9" aria-hidden="true" tabindex="-1"></a>probabilities.insert(<span class="dv">1</span>, <span class="st">"predicted"</span>, y_pred[wrong])</span>
+<span id="cb30-10"><a href="#cb30-10" aria-hidden="true" tabindex="-1"></a>pd.concat([X_test[wrong], probabilities], axis<span class="op">=</span><span class="dv">1</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display" data-execution_count="20">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">bill_length_mm</th>
+<th data-quarto-table-cell-role="th">bill_depth_mm</th>
+<th data-quarto-table-cell-role="th">flipper_length_mm</th>
+<th data-quarto-table-cell-role="th">actual</th>
+<th data-quarto-table-cell-role="th">predicted</th>
+<th data-quarto-table-cell-role="th">Adelie</th>
+<th data-quarto-table-cell-role="th">Chinstrap</th>
+<th data-quarto-table-cell-role="th">Gentoo</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<th data-quarto-table-cell-role="th">73</th>
+<td>45.8</td>
+<td>18.9</td>
+<td>197.0</td>
+<td>Adelie</td>
+<td>Chinstrap</td>
+<td>0.38</td>
+<td>0.61</td>
+<td>0.01</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The model isn’t confident about this one: 0.61 for Chinstrap and 0.38 for Adélie. Its bill is 45.8 mm long, 7 mm longer than an average Adélie bill and close to the Chinstrap average. Its bill depth (18.9 mm) and flipper length (197 mm) fit both species.</p>
+</section>
+<section id="beyond-penguins" class="level2">
+<h2 class="anchored" data-anchor-id="beyond-penguins">Beyond penguins</h2>
+<p>This is a simple example. A penguin researcher can tell these three species apart at a glance, and three measurements are enough for a model to do almost as well. We could see the answer in the plots before fitting anything.</p>
+<p>Classification gets more interesting when the differences between groups are subtle and harder to define. Examples are telling cell types apart, or healthy cells from cancer cells, based on gene expression or on the shape and texture of cells in microscopy images. There may be thousands of features instead of three, and the differences may lie in a combination of features that no one could easily describe or draw.</p>
+<p>The steps would be the same as in this post: choose features and a target, split the data, scale the features, choose features with cross-validation, fit, and evaluate once on data the model hasn’t seen. Some of the issues would just be bigger:</p>
+<ul>
+<li><strong>Multicollinearity.</strong> Genes that work together are correlated, so many features carry overlapping information. The penalty helps the model cope, but individual coefficients become harder to interpret.</li>
+<li><strong>Unbalanced classes.</strong> A rare cell type is like the Chinstraps here, but more extreme. Accuracy can look good while the model misses the class you care about, which is why precision and recall per class matter.</li>
+<li><strong>Independence.</strong> Cells from the same patient or the same experiment are not independent. If cells from one patient end up in both the training and the test set, the model can look better than it is.</li>
+</ul>
+<p>And a model that classifies well doesn’t explain why the groups differ. That is still the inference question from the end of the previous post.</p>
+</section>
+<section id="references" class="level2">
+
+
+
+
+</section>
+
+<div id="quarto-appendix" class="default"><section class="quarto-appendix-contents" role="doc-bibliography" id="quarto-bibliography"><h2 class="anchored quarto-appendix-heading">References</h2><div id="refs" class="references csl-bib-body" data-entry-spacing="0" role="list">
+<div id="ref-gorman2014" class="csl-entry" role="listitem">
+<div class="csl-left-margin">[1] </div><div class="csl-right-inline">K. B. Gorman, T. D. Williams, and W. R. Fraser, <span>“Ecological sexual dimorphism and environmental variability within a community of <span>Antarctic</span> penguins (genus <span><em>Pygoscelis</em></span>),”</span> <em>PLoS ONE</em>, vol. 9, no. 3, p. e90081, 2014, doi: <a href="https://doi.org/10.1371/journal.pone.0090081">10.1371/journal.pone.0090081</a>.</div>
+</div>
+<div id="ref-wiki-logistic" class="csl-entry" role="listitem">
+<div class="csl-left-margin">[2] </div><div class="csl-right-inline">Wikipedia contributors, <span>“Logistic regression.”</span> Wikipedia. Accessed: Dec. 09, 2026. [Online]. Available: <a href="https://en.wikipedia.org/wiki/Logistic_regression">https://en.wikipedia.org/wiki/Logistic_regression</a></div>
+</div>
+<div id="ref-sklearn-logistic" class="csl-entry" role="listitem">
+<div class="csl-left-margin">[3] </div><div class="csl-right-inline"><span class="nocase">scikit-learn developers</span>, <span>“Logistic regression (<span class="nocase">scikit-learn</span> user guide, section 1.1.11).”</span> scikit-learn documentation. Accessed: Dec. 09, 2026. [Online]. Available: <a href="https://scikit-learn.org/stable/modules/linear_model.html#logistic-regression">https://scikit-learn.org/stable/modules/linear_model.html#logistic-regression</a></div>
+</div>
+<div id="ref-wiki-simpson" class="csl-entry" role="listitem">
+<div class="csl-left-margin">[4] </div><div class="csl-right-inline">Wikipedia contributors, <span>“Simpson’s paradox.”</span> Wikipedia. Accessed: Dec. 09, 2026. [Online]. Available: <a href="https://en.wikipedia.org/wiki/Simpson%27s_paradox">https://en.wikipedia.org/wiki/Simpson%27s_paradox</a></div>
+</div>
+<div id="ref-wiki-vif" class="csl-entry" role="listitem">
+<div class="csl-left-margin">[5] </div><div class="csl-right-inline">Wikipedia contributors, <span>“Variance inflation factor.”</span> Wikipedia. Accessed: Dec. 09, 2026. [Online]. Available: <a href="https://en.wikipedia.org/wiki/Variance_inflation_factor">https://en.wikipedia.org/wiki/Variance_inflation_factor</a></div>
+</div>
+</div></section></div></main> <!-- /main -->
+<script type="module">
+
+  const banner = document.querySelector(".quarto-title-banner");
+
+
+
+  if (banner) {
+
+    const root = document.querySelector('meta[name="quarto:offset"]').content;
+
+    const folder = `${root}assets/banners/`;
+
+    const names = await fetch(`${folder}banners.json`).then((response) => response.json());
+
+    const name = names[Math.floor(Math.random() * names.length)];
+
+    banner.style.backgroundImage = `url("${folder}${name}")`;
+
+  }
+
+</script>
+
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/stellaprins\.github\.io\/blog\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

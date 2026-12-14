@@ -1,19 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://stellaprins.github.io/blog/posts/2026-12-09-penguins-linear-regression/index.html</loc>
-    <lastmod>2026-12-09T15:42:29.258Z</lastmod>
+    <loc>https://stellaprins.github.io/blog/posts/2026-12-14-penguins-logistic-regression-flipper-length/index.html</loc>
+    <lastmod>2026-12-14T14:40:39.535Z</lastmod>
   </url>
   <url>
-    <loc>https://stellaprins.github.io/blog/index.html</loc>
-    <lastmod>2026-12-09T07:18:07.104Z</lastmod>
+    <loc>https://stellaprins.github.io/blog/posts/2026-12-04-tessellate/index.html</loc>
+    <lastmod>2026-12-06T14:23:47.656Z</lastmod>
   </url>
   <url>
     <loc>https://stellaprins.github.io/blog/about.html</loc>
     <lastmod>2026-12-04T17:01:14.507Z</lastmod>
   </url>
   <url>
-    <loc>https://stellaprins.github.io/blog/posts/2026-12-04-tessellate/index.html</loc>
-    <lastmod>2026-12-06T14:23:47.656Z</lastmod>
+    <loc>https://stellaprins.github.io/blog/index.html</loc>
+    <lastmod>2026-12-09T07:18:07.104Z</lastmod>
+  </url>
+  <url>
+    <loc>https://stellaprins.github.io/blog/posts/2026-12-09-penguins-linear-regression/index.html</loc>
+    <lastmod>2026-12-09T15:42:29.258Z</lastmod>
   </url>
 </urlset>

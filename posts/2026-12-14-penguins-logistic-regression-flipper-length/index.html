@@ -1,0 +1,1479 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.18">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Stella Prins">
+<meta name="dcterms.date" content="2026-12-14">
+<meta name="description" content="Here I use scikit-learn to predict a penguin’s species from the length of its flipper.">
+
+<title>Logistic Regression with scikit-learn: Predicting Penguin Species from Flipper Length – Blog</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+  margin-bottom: 0em;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
+
+
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.5.1/dist/jquery.min.js" integrity="sha384-ZvpUoO/+PpLXR1lu4jmpXWu80pZlYUAfxl5NsBMWOEPSjUn/6Z/hRTt8+pR6L4N2" crossorigin="anonymous"></script><script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../">
+<script src="../../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-64a204ab8560d761af7679ceaba22944.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../site_libs/bootstrap/bootstrap-d77451cb636d0e37c14e0a158a26a723.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script data-goatcounter="https://stellaprins.goatcounter.com/count" async="" src="//gc.zgo.at/count.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/requirejs@2.3.6/require.min.js" integrity="sha384-c9c+LnTbwQ3aujuU7ULEPVvgLs+Fn6fJUvIGTsuu1ZcCf11fiEubah0ttpca4ntM sha384-6V1/AdqZRWk1KAlWbKBlGhN7VG4iE/yAZcO6NZPMF8od0vukrvr0tg4qY6NSrItx" crossorigin="anonymous"></script>
+
+
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../../styles.css">
+<meta property="og:title" content="Logistic Regression with scikit-learn: Predicting Penguin Species from Flipper Length – Blog">
+<meta property="og:description" content="Here I use scikit-learn to predict a penguin’s species from the length of its flipper.">
+<meta property="og:image" content="https://stellaprins.github.io/blog/posts/2026-12-09-penguins-linear-regression/images/derek-oyen-3Xd5j9-drDA-unsplash.jpg">
+<meta property="og:site_name" content="Blog">
+</head>
+
+<body class="floating nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top quarto-banner">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../../index.html">
+    <span class="navbar-title">Blog</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../../about.html"> 
+<span class="menu-text">About</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<header id="title-block-header" class="quarto-title-block default toc-left page-columns page-full">
+  <div class="quarto-title-banner page-columns page-full">
+    <div class="quarto-title column-body">
+      <h1 class="title">Logistic Regression with scikit-learn: Predicting Penguin Species from Flipper Length</h1>
+                  <div>
+        <div class="description">
+          Here I use scikit-learn to predict a penguin’s species from the length of its flipper.
+        </div>
+      </div>
+                          <div class="quarto-categories">
+                <div class="quarto-category">python</div>
+                <div class="quarto-category">scikit-learn</div>
+                <div class="quarto-category">machine learning</div>
+                <div class="quarto-category">tutorial</div>
+              </div>
+                  </div>
+  </div>
+    
+  
+  <div class="quarto-title-meta">
+
+      <div>
+      <div class="quarto-title-meta-heading">Author</div>
+      <div class="quarto-title-meta-contents">
+               <p>Stella Prins </p>
+            </div>
+    </div>
+      
+      <div>
+      <div class="quarto-title-meta-heading">Published</div>
+      <div class="quarto-title-meta-contents">
+        <p class="date">14 December 2026</p>
+      </div>
+    </div>
+    
+      
+    </div>
+    
+  
+  </header><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#run-the-code-yourself" id="toc-run-the-code-yourself" class="nav-link active" data-scroll-target="#run-the-code-yourself">Run the code yourself</a></li>
+  <li><a href="#the-data" id="toc-the-data" class="nav-link" data-scroll-target="#the-data">The data</a>
+  <ul class="collapse">
+  <li><a href="#flipper-length-per-species" id="toc-flipper-length-per-species" class="nav-link" data-scroll-target="#flipper-length-per-species">Flipper length per species</a></li>
+  </ul></li>
+  <li><a href="#training-and-test-sets" id="toc-training-and-test-sets" class="nav-link" data-scroll-target="#training-and-test-sets">Training and test sets</a></li>
+  <li><a href="#the-logistic-regression-model" id="toc-the-logistic-regression-model" class="nav-link" data-scroll-target="#the-logistic-regression-model">The logistic regression model</a>
+  <ul class="collapse">
+  <li><a href="#two-species-adélie-and-gentoo" id="toc-two-species-adélie-and-gentoo" class="nav-link" data-scroll-target="#two-species-adélie-and-gentoo">Two species: Adélie and Gentoo</a></li>
+  <li><a href="#all-three-species" id="toc-all-three-species" class="nav-link" data-scroll-target="#all-three-species">All three species</a></li>
+  </ul></li>
+  <li><a href="#evaluating-the-three-species-model" id="toc-evaluating-the-three-species-model" class="nav-link" data-scroll-target="#evaluating-the-three-species-model">Evaluating the three-species model</a>
+  <ul class="collapse">
+  <li><a href="#confusion-matrix" id="toc-confusion-matrix" class="nav-link" data-scroll-target="#confusion-matrix">Confusion matrix</a></li>
+  <li><a href="#accuracy" id="toc-accuracy" class="nav-link" data-scroll-target="#accuracy">Accuracy</a></li>
+  <li><a href="#precision-recall-and-f1-score" id="toc-precision-recall-and-f1-score" class="nav-link" data-scroll-target="#precision-recall-and-f1-score">Precision, recall and F1-score</a></li>
+  </ul></li>
+  <li><a href="#majority-class-bias" id="toc-majority-class-bias" class="nav-link" data-scroll-target="#majority-class-bias">Majority-class bias</a>
+  <ul class="collapse">
+  <li><a href="#giving-the-chinstraps-more-weight" id="toc-giving-the-chinstraps-more-weight" class="nav-link" data-scroll-target="#giving-the-chinstraps-more-weight">Giving the Chinstraps more weight</a></li>
+  </ul></li>
+  <li><a href="#choosing-a-threshold-roc-curve-and-auc" id="toc-choosing-a-threshold-roc-curve-and-auc" class="nav-link" data-scroll-target="#choosing-a-threshold-roc-curve-and-auc">Choosing a threshold: ROC curve and AUC</a></li>
+  <li><a href="#next-more-features" id="toc-next-more-features" class="nav-link" data-scroll-target="#next-more-features">Next: more features</a></li>
+  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
+  </ul>
+<div class="quarto-alternate-formats"><h2>Other Formats</h2><ul><li><a href="2026-12-14-penguins-logistic-regression-flipper-length.ipynb" download="2026-12-14-penguins-logistic-regression-flipper-length.ipynb"><i class="bi bi-journal-code"></i>Jupyter</a></li></ul></div></nav>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
+    </div>
+<!-- main -->
+<main class="content quarto-banner-title-block" id="quarto-document-content">
+
+
+
+
+
+<p>In the <a href="../../posts/2026-12-09-penguins-linear-regression/index.html">previous post</a> we used linear regression to predict a penguin’s body mass in grams from the length of its flipper.</p>
+<p>Here we use the same Palmer Penguins dataset <span class="citation" data-cites="horst2020"><a href="#ref-horst2020" role="doc-biblioref">[1]</a></span>, and again flipper length. This time, though, we predict which species a penguin belongs to: Adélie <span class="citation" data-cites="lter-adelie"><a href="#ref-lter-adelie" role="doc-biblioref">[2]</a></span>, Chinstrap <span class="citation" data-cites="lter-chinstrap"><a href="#ref-lter-chinstrap" role="doc-biblioref">[3]</a></span> or Gentoo <span class="citation" data-cites="lter-gentoo"><a href="#ref-lter-gentoo" role="doc-biblioref">[4]</a></span>.</p>
+<p>We start with two species, Adélie and Gentoo, to see how logistic regression works, then add the Chinstraps and look at model performance metrics.</p>
+<section id="run-the-code-yourself" class="level2">
+<h2 class="anchored" data-anchor-id="run-the-code-yourself">Run the code yourself</h2>
+<p>This post is also available as a <a href="2026-12-14-penguins-logistic-regression-flipper-length.ipynb" download="2026-12-14-penguins-logistic-regression-flipper-length.ipynb">Jupyter notebook</a>.</p>
+<p>To run it, also download <a href="pyproject.toml" download="pyproject.toml"><code>pyproject.toml</code></a>, which lists the packages the notebook needs, and save both files in a folder of their own.</p>
+<p>Open a terminal in that folder and start the notebook with <a href="https://docs.astral.sh/uv/">uv</a>:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run jupyter lab 2026-12-14-penguins-logistic-regression-flipper-length.ipynb</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The first time, <code>uv run</code> creates an environment in the folder and installs the packages from <code>pyproject.toml</code>. After that, the same command opens the notebook straight away.</p>
+</section>
+<section id="the-data" class="level2">
+<h2 class="anchored" data-anchor-id="the-data">The data</h2>
+<p>We load the dataset, select our feature and target, drop the rows with missing values and look at how many penguins we have of each species.</p>
+<div id="a86a894d" class="cell" data-execution_count="1">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> palmerpenguins <span class="im">import</span> load_penguins</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>penguins <span class="op">=</span> load_penguins()</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>feature <span class="op">=</span> <span class="st">"flipper_length_mm"</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>target <span class="op">=</span> <span class="st">"species"</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>penguins_subset <span class="op">=</span> penguins[[feature, target]].dropna()</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>X <span class="op">=</span> penguins_subset[[feature]]</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> penguins_subset[target]</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>y.value_counts()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<pre><code>species
+Adelie       151
+Gentoo       123
+Chinstrap     68
+Name: count, dtype: int64</code></pre>
+</div>
+</div>
+<p>With 151 Adélies, 123 Gentoos and 68 Chinstraps, the classes are imbalanced. We will come back to this later.</p>
+<section id="flipper-length-per-species" class="level3">
+<h3 class="anchored" data-anchor-id="flipper-length-per-species">Flipper length per species</h3>
+<p>Now we use <a href="https://seaborn.pydata.org/">seaborn</a> to plot the flipper lengths per species. The data points are jittered so they are not all plotted on top of each other.</p>
+<div id="79d35c40" class="cell" data-execution_count="2">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> seaborn <span class="im">as</span> sns</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>colours <span class="op">=</span> {<span class="st">"Adelie"</span>: <span class="st">"darkorange"</span>, <span class="st">"Chinstrap"</span>: <span class="st">"purple"</span>, <span class="st">"Gentoo"</span>: <span class="st">"teal"</span>}</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>label <span class="op">=</span> <span class="st">"Flipper length (mm)"</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> sns.stripplot(</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>    penguins_subset, x<span class="op">=</span>target, y<span class="op">=</span>feature,</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>    hue<span class="op">=</span>target, palette<span class="op">=</span>colours, alpha<span class="op">=</span><span class="fl">0.5</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(label)</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="index_files/figure-html/cell-3-output-1.png" width="594" height="431" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Gentoos have clearly longer flippers than the other two species, and Adélie and Chinstrap flippers overlap a lot.</p>
+</section>
+</section>
+<section id="training-and-test-sets" class="level2">
+<h2 class="anchored" data-anchor-id="training-and-test-sets">Training and test sets</h2>
+<p>We want to know how well the model works on penguins it hasn’t seen, so we keep a test set apart, as in the previous post.</p>
+<p>Because the classes are imbalanced, we use <code>stratify=y</code>. This keeps the proportion of each species the same in both sets, so the test set doesn’t end up with very few Chinstraps by chance.</p>
+<div id="37875a06" class="cell" data-execution_count="3">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.model_selection <span class="im">import</span> train_test_split</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>X_train, X_test, y_train, y_test <span class="op">=</span> train_test_split(</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    X, y, random_state<span class="op">=</span><span class="dv">0</span>, stratify<span class="op">=</span>y</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="the-logistic-regression-model" class="level2">
+<h2 class="anchored" data-anchor-id="the-logistic-regression-model">The logistic regression model</h2>
+<p>Linear regression predicts a continuous value, such as a penguin’s body mass in the <a href="../../posts/2026-12-09-penguins-linear-regression/index.html">previous post</a>.</p>
+<p>Logistic regression models the probability that an observation belongs to a class, given its features, and predicts a class from those probabilities.</p>
+<p>It does this in three steps:</p>
+<ol type="1">
+<li>Calculate a score <span class="math inline">\(z\)</span> for each class: the intercept plus a weighted sum of the features, as in linear regression. The weights are the model’s coefficients.</li>
+<li>Transform the scores into probabilities between 0 and 1. With two classes, this uses the <strong>logistic function</strong>, an S-shaped curve. With more classes, it uses the <strong>softmax function</strong>, which makes the probabilities add up to 1.</li>
+<li>Predict the class with the highest probability. With two classes, this is the same as comparing the probability with a threshold of 0.5.</li>
+</ol>
+<section id="two-species-adélie-and-gentoo" class="level3">
+<h3 class="anchored" data-anchor-id="two-species-adélie-and-gentoo">Two species: Adélie and Gentoo</h3>
+<p>To illustrate the three steps, we start with two species, Adélie and Gentoo. We take them from the training and test sets we already have:</p>
+<div id="371133f2" class="cell" data-execution_count="4">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>in_train <span class="op">=</span> y_train.isin([<span class="st">"Adelie"</span>, <span class="st">"Gentoo"</span>])</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>in_test <span class="op">=</span> y_test.isin([<span class="st">"Adelie"</span>, <span class="st">"Gentoo"</span>])</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>X_two_train, y_two_train <span class="op">=</span> X_train[in_train], y_train[in_train]</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>X_two_test, y_two_test <span class="op">=</span> X_test[in_test], y_test[in_test]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<section id="how-fitting-finds-the-coefficients" class="level4">
+<h4 class="anchored" data-anchor-id="how-fitting-finds-the-coefficients">How fitting finds the coefficients</h4>
+<p>For linear regression with least squares, a formula gives the coefficients directly. Logistic regression has no such formula. Instead, a solver starts with some coefficients and calculates, for each training penguin, the probability the model gives to its actual species. It then adjusts the coefficients to make those probabilities higher, and repeats this until they stop improving. This is called <strong>maximum likelihood</strong>, and it is the same as minimising the <strong>log loss</strong>, also called cross-entropy.</p>
+<p>By default, <code>fit()</code> also keeps the coefficients small with a penalty. More on that below.</p>
+<div id="afb94034" class="cell" data-execution_count="5">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.linear_model <span class="im">import</span> LogisticRegression</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>model_two_species <span class="op">=</span> LogisticRegression().fit(X_two_train, y_two_train)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><code>LogisticRegression</code> comes from <code>sklearn.linear_model</code>, the same module as <code>LinearRegression</code> in the previous post. It is a linear model because <span class="math inline">\(z\)</span> is a linear function of the features.</p>
+<p>We’ll look at the coefficients it found below.</p>
+</section>
+<section id="step-1-the-score-z" class="level4">
+<h4 class="anchored" data-anchor-id="step-1-the-score-z">Step 1: the score <span class="math inline">\(z\)</span></h4>
+<p>As in <a href="../../posts/2026-12-09-penguins-linear-regression/index.html#the-linear-regression-model">linear regression</a>, <span class="math inline">\(z\)</span> is the intercept <span class="math inline">\(\beta_0\)</span> plus the weighted sum of the features <span class="math inline">\(X_1, \dots, X_n\)</span>:</p>
+<p><span class="math display">\[z = \beta_0 + \beta_1 X_1 + \dots + \beta_n X_n\]</span></p>
+<p>With flipper length as the only feature, <span class="math inline">\(z = \beta_0 + \beta_1 X_1\)</span>. After fitting, scikit-learn stores <span class="math inline">\(\beta_0\)</span> in <code>intercept_</code> and <span class="math inline">\(\beta_1\)</span> in <code>coef_</code>:</p>
+<div id="f44ea2ef" class="cell" data-execution_count="6">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>b0 <span class="op">=</span> model_two_species.intercept_[<span class="dv">0</span>]</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>b1 <span class="op">=</span> model_two_species.coef_[<span class="dv">0</span>][<span class="dv">0</span>]</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"β0 = </span><span class="sc">{</span>b0<span class="sc">:.4f}</span><span class="ss">, β1 = </span><span class="sc">{</span>b1<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>β0 = -133.2859, β1 = 0.6492</code></pre>
+</div>
+</div>
+<p>So <span class="math inline">\(z = -133.2859 + 0.6492 \times \text{flipper length}\)</span>.</p>
+<p>A 200 mm flipper gives <span class="math inline">\(z = -3.45\)</span>, and a 210 mm flipper <span class="math inline">\(z = 3.04\)</span>. <span class="math inline">\(z\)</span> can be any real number, so it is not a probability.</p>
+</section>
+<section id="step-2-from-z-to-a-probability" class="level4">
+<h4 class="anchored" data-anchor-id="step-2-from-z-to-a-probability">Step 2: from <span class="math inline">\(z\)</span> to a probability</h4>
+<p>scikit-learn sorts the species alphabetically and stores them in <code>model_two_species.classes_</code>. It codes the second one, Gentoo, as <span class="math inline">\(y = 1\)</span>, and the first, Adélie, as <span class="math inline">\(y = 0\)</span>. The coefficients therefore describe Gentoo: a positive <span class="math inline">\(\beta_1\)</span> means that longer flippers make Gentoo more likely.</p>
+<p>The logistic (sigmoid) function converts <span class="math inline">\(z\)</span> into <span class="math inline">\(p\)</span>, the probability that a penguin is a Gentoo given its features <span class="citation" data-cites="wiki-logistic"><a href="#ref-wiki-logistic" role="doc-biblioref">[5]</a></span>:</p>
+<p><span class="math display">\[p = P(y=1 \mid X) = \frac{1}{1 + e^{-z}}\]</span></p>
+<p><span class="math inline">\(p\)</span> is below 0.5 when <span class="math inline">\(z\)</span> is negative, exactly 0.5 when <span class="math inline">\(z = 0\)</span>, and above 0.5 when <span class="math inline">\(z\)</span> is positive. For the 200 mm flipper, <span class="math inline">\(z = -3.45\)</span> gives <span class="math inline">\(p = 0.03\)</span>. For the 210 mm flipper, <span class="math inline">\(z = 3.04\)</span> gives <span class="math inline">\(p = 0.95\)</span>.</p>
+<p><code>predict_proba()</code> does steps 1 and 2 for us. It returns one column per species, in the order of <code>classes_</code>:</p>
+<div id="35f0ac86" class="cell" data-execution_count="7">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>flippers <span class="op">=</span> pd.DataFrame({feature: [<span class="dv">200</span>, <span class="dv">210</span>]})</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>pd.DataFrame(</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>    model_two_species.predict_proba(flippers),</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>    columns<span class="op">=</span>model_two_species.classes_, index<span class="op">=</span>[<span class="dv">200</span>, <span class="dv">210</span>],</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>).<span class="bu">round</span>(<span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display" data-execution_count="7">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">Adelie</th>
+<th data-quarto-table-cell-role="th">Gentoo</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<th data-quarto-table-cell-role="th">200</th>
+<td>0.969</td>
+<td>0.031</td>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">210</th>
+<td>0.046</td>
+<td>0.954</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The Gentoo column gives the same probabilities.</p>
+</section>
+<section id="step-3-from-probability-to-species" class="level4">
+<h4 class="anchored" data-anchor-id="step-3-from-probability-to-species">Step 3: from probability to species</h4>
+<p>With two classes, the model predicts Gentoo when <span class="math inline">\(p &gt; 0.5\)</span>. That is when <span class="math inline">\(z &gt; 0\)</span>, so the <strong>decision boundary</strong> is the flipper length where <span class="math inline">\(z = 0\)</span>. Solving <span class="math inline">\(\beta_0 + \beta_1 X_1 = 0\)</span> gives <span class="math inline">\(X_1 = -\beta_0 / \beta_1\)</span>:</p>
+<div id="b10d86c8" class="cell" data-execution_count="8">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>boundary <span class="op">=</span> <span class="op">-</span>b0 <span class="op">/</span> b1</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Decision boundary: </span><span class="sc">{</span>boundary<span class="sc">:.1f}</span><span class="ss"> mm"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Decision boundary: 205.3 mm</code></pre>
+</div>
+</div>
+<p>Penguins with flippers longer than 205.3 mm are predicted to be Gentoos.</p>
+<p><code>predict()</code> does all three steps:</p>
+<div id="e681bf4b" class="cell" data-execution_count="9">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> length, species <span class="kw">in</span> <span class="bu">zip</span>([<span class="dv">200</span>, <span class="dv">210</span>], model_two_species.predict(flippers)):</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>length<span class="sc">}</span><span class="ss"> mm: </span><span class="sc">{</span>species<span class="sc">}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>200 mm: Adelie
+210 mm: Gentoo</code></pre>
+</div>
+</div>
+<p>The 200 mm penguin is predicted to be an Adélie, and the 210 mm penguin a Gentoo.</p>
+<p>The plot shows the three steps together. The S-shaped curve is <span class="math inline">\(p\)</span> for every flipper length, and the dashed line is the decision boundary, where the curve crosses 0.5. The points are the training penguins, plotted at 0 (Adélie) or 1 (Gentoo).</p>
+<div id="f1927274" class="cell" data-execution_count="10">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>lengths <span class="op">=</span> np.linspace(<span class="dv">170</span>, <span class="dv">235</span>, <span class="dv">200</span>)</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>z <span class="op">=</span> b0 <span class="op">+</span> b1 <span class="op">*</span> lengths               <span class="co"># step 1</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>p_gentoo <span class="op">=</span> <span class="dv">1</span> <span class="op">/</span> (<span class="dv">1</span> <span class="op">+</span> np.exp(<span class="op">-</span>z))     <span class="co"># step 2</span></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>train_two <span class="op">=</span> X_two_train.assign(species<span class="op">=</span>y_two_train)</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> sns.scatterplot(</span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>    train_two, x<span class="op">=</span>feature, y<span class="op">=</span>train_two[target].eq(<span class="st">"Gentoo"</span>).astype(<span class="bu">int</span>),</span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>    hue<span class="op">=</span>target, palette<span class="op">=</span>colours, alpha<span class="op">=</span><span class="fl">0.5</span></span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a>ax.plot(lengths, p_gentoo, color<span class="op">=</span><span class="st">"black"</span>)</span>
+<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a>ax.axvline(boundary, color<span class="op">=</span><span class="st">"grey"</span>, linestyle<span class="op">=</span><span class="st">"--"</span>)  <span class="co"># step 3</span></span>
+<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(xlabel<span class="op">=</span>label, ylabel<span class="op">=</span><span class="st">"Probability of Gentoo"</span>)</span>
+<span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="index_files/figure-html/cell-11-output-1.png" width="590" height="431" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The curve is steep because the two species hardly overlap. Only flippers between 203 and 210 mm occur in both.</p>
+</section>
+<section id="interpreting-the-coefficient" class="level4">
+<h4 class="anchored" data-anchor-id="interpreting-the-coefficient">Interpreting the coefficient</h4>
+<p><span class="math inline">\(\beta_1\)</span> is hard to interpret directly. What we usually want to know is how the probability of Gentoo changes with flipper length. Three related terms connect <span class="math inline">\(\beta_1\)</span> to that probability:</p>
+<ul>
+<li><strong>Odds</strong>: the probability of Gentoo divided by the probability of Adélie. Odds of 3 mean that the model considers Gentoo three times as likely as Adélie.</li>
+<li><strong>Log-odds</strong>, or <strong>logit</strong>: the natural logarithm of the odds. In logistic regression, they are equal to <span class="math inline">\(z\)</span>, so they go up by <span class="math inline">\(\beta_1\)</span> for every extra millimetre.</li>
+<li><strong>Odds ratio</strong>: the odds at one flipper length divided by the odds at another. It shows how much the odds change.</li>
+</ul>
+<p>The table shows how to calculate each of them from the fitted coefficients, working down from the log-odds:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 24%">
+<col style="width: 36%">
+<col style="width: 20%">
+<col style="width: 20%">
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>Formula</th>
+<th>Range</th>
+<th>Neutral value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Log-odds (<span class="math inline">\(z\)</span>)</td>
+<td><span class="math inline">\(\beta_0 + \beta_1 X_1\)</span></td>
+<td><span class="math inline">\(-\infty\)</span> to <span class="math inline">\(\infty\)</span></td>
+<td>0</td>
+</tr>
+<tr class="even">
+<td>Odds</td>
+<td><span class="math inline">\(e^z\)</span></td>
+<td>0 to <span class="math inline">\(\infty\)</span></td>
+<td>1</td>
+</tr>
+<tr class="odd">
+<td>Probability (<span class="math inline">\(p\)</span>)</td>
+<td><span class="math inline">\(\dfrac{\text{odds}}{1 + \text{odds}}\)</span></td>
+<td>0 to 1</td>
+<td>0.5</td>
+</tr>
+<tr class="even">
+<td>Odds ratio</td>
+<td><span class="math inline">\(\dfrac{\text{odds}(X_1 + 1)}{\text{odds}(X_1)} = e^{\beta_1}\)</span></td>
+<td>0 to <span class="math inline">\(\infty\)</span></td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<p>At the neutral values of the first three, both species are equally likely, which is the decision boundary. An odds ratio of 1 would mean that flipper length makes no difference.</p>
+<p>For a penguin with a 205 mm flipper:</p>
+<p><span class="math display">\[
+\begin{aligned}
+z &amp;= -133.2859 + 0.6492 \times 205 \\
+  &amp;= -0.20 \\[1ex]
+\text{odds} &amp;= e^{-0.20} \\
+  &amp;= 0.82 \\[1ex]
+p &amp;= \frac{0.82}{1 + 0.82} \\
+  &amp;= 0.45
+\end{aligned}
+\]</span></p>
+<p>The same calculation for a 206 mm flipper, next to the 205 mm one:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 40%">
+<col style="width: 30%">
+<col style="width: 30%">
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>205 mm flipper</th>
+<th>206 mm flipper</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Log-odds (<span class="math inline">\(z\)</span>)</td>
+<td>−0.20</td>
+<td>0.45</td>
+</tr>
+<tr class="even">
+<td>Odds</td>
+<td>0.82</td>
+<td>1.57</td>
+</tr>
+<tr class="odd">
+<td>Probability (<span class="math inline">\(p\)</span>)</td>
+<td>0.45</td>
+<td>0.61</td>
+</tr>
+</tbody>
+</table>
+<p>One extra millimetre adds <span class="math inline">\(\beta_1 = 0.65\)</span> to the log-odds and multiplies the odds by <span class="math inline">\(1.57 / 0.82 = e^{0.65} \approx 1.91\)</span>, the odds ratio. That is the same for every millimetre. The change in probability, though, depends on where you start. From 205 to 206 mm, the probability goes up from 0.45 to 0.61. From 215 to 216 mm, the odds are again multiplied by 1.91, but the probability only goes up from 0.998 to 0.999, because it is already close to 1.</p>
+</section>
+<section id="regularisation" class="level4">
+<h4 class="anchored" data-anchor-id="regularisation">Regularisation</h4>
+<p>By default, <code>LogisticRegression</code> adds an <strong>L2 penalty</strong>, the sum of the squared coefficients, to the log loss. This keeps the coefficients small. Adding a penalty like this is called <strong>regularisation</strong>, and the L2 penalty is the same one that Ridge regression adds to linear regression, as mentioned in the <a href="../../posts/2026-12-09-penguins-linear-regression/index.html">previous post</a>.</p>
+<p>Its strength is set by <code>alpha</code>, as in scikit-learn’s <code>Ridge</code>. The higher <code>alpha</code>, the more large coefficients are penalised, which helps to prevent overfitting. The default is <code>alpha=1</code>, and <code>alpha=0</code> switches the penalty off:</p>
+<div id="a8674860" class="cell" data-execution_count="11">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>model_no_penalty <span class="op">=</span> LogisticRegression(alpha<span class="op">=</span><span class="dv">0</span>).fit(X_two_train, y_two_train)</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"β1 without penalty = </span><span class="sc">{</span>model_no_penalty<span class="sc">.</span>coef_[<span class="dv">0</span>][<span class="dv">0</span>]<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>β1 without penalty = 0.6682</code></pre>
+</div>
+</div>
+<p>Here the penalty makes little difference: without it, <span class="math inline">\(\beta_1\)</span> would be 0.67 instead of 0.65.</p>
+</section>
+<section id="accuracy-on-the-test-set" class="level4">
+<h4 class="anchored" data-anchor-id="accuracy-on-the-test-set">Accuracy on the test set</h4>
+<p>We use <code>predict()</code> on the test penguins, which the model hasn’t seen:</p>
+<div id="5f22d36b" class="cell" data-execution_count="12">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.metrics <span class="im">import</span> accuracy_score</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>y_two_pred <span class="op">=</span> model_two_species.predict(X_two_test)</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Training accuracy: </span><span class="sc">{</span>model_two_species<span class="sc">.</span>score(X_two_train, y_two_train)<span class="sc">:.3f}</span><span class="ss">"</span>)</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Test accuracy: </span><span class="sc">{</span>accuracy_score(y_two_test, y_two_pred)<span class="sc">:.3f}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Training accuracy: 0.985
+Test accuracy: 1.000</code></pre>
+</div>
+</div>
+<p>Flipper length classifies all 69 test penguins correctly.</p>
+</section>
+</section>
+<section id="all-three-species" class="level3">
+<h3 class="anchored" data-anchor-id="all-three-species">All three species</h3>
+<p>Now we add the Chinstraps back and fit the model to all training penguins:</p>
+<div id="0610707b" class="cell" data-execution_count="13">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> LogisticRegression().fit(X_train, y_train)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>With more than two classes, scikit-learn automatically uses the softmax function <span class="citation" data-cites="sklearn-logistic"><a href="#ref-sklearn-logistic" role="doc-biblioref">[6]</a></span>.</p>
+<section id="step-1-one-score-per-species" class="level4">
+<h4 class="anchored" data-anchor-id="step-1-one-score-per-species">Step 1: one score per species</h4>
+<p>The model calculates a score <span class="math inline">\(z_k\)</span> for each species <span class="math inline">\(k\)</span>, each with its own intercept and coefficient:</p>
+<p><span class="math display">\[z_k = \beta_{0,k} + \beta_{1,k} X_1\]</span></p>
+<p><code>intercept_</code> and <code>coef_</code> now have one row per species, in the order of <code>classes_</code>:</p>
+<div id="c0ba1883" class="cell" data-execution_count="14">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> species, b0_k, b1_k <span class="kw">in</span> <span class="bu">zip</span>(model.classes_, model.intercept_, model.coef_[:, <span class="dv">0</span>]):</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>species<span class="sc">}</span><span class="ss">: β0 = </span><span class="sc">{</span>b0_k<span class="sc">:.2f}</span><span class="ss">, β1 = </span><span class="sc">{</span>b1_k<span class="sc">:.2f}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Adelie: β0 = 51.89, β1 = -0.25
+Chinstrap: β0 = 28.59, β1 = -0.14
+Gentoo: β0 = -80.48, β1 = 0.39</code></pre>
+</div>
+</div>
+<p>The Gentoo score goes up with flipper length, and the Adélie score goes down. The Chinstrap score goes down too, but more slowly than the Adélie score.</p>
+</section>
+<section id="step-2-from-scores-to-probabilities" class="level4">
+<h4 class="anchored" data-anchor-id="step-2-from-scores-to-probabilities">Step 2: from scores to probabilities</h4>
+<p>The <strong>softmax function</strong> turns the three scores into probabilities in two steps. First, it takes <span class="math inline">\(e^{z_k}\)</span> of each score, as we did to get the odds in the two-species model. This makes every score positive, and a higher score still gives a larger number. Then it divides each of these numbers by their total, so that the three probabilities add up to 1.</p>
+<p><span class="math display">\[P(y=k \mid X) = \frac{e^{z_k}}{\sum_j e^{z_j}}\]</span></p>
+<p>The species with the highest score gets the highest probability. For a 205 mm flipper:</p>
+<div id="3ac71921" class="cell" data-execution_count="15">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>z_205 <span class="op">=</span> model.intercept_ <span class="op">+</span> model.coef_[:, <span class="dv">0</span>] <span class="op">*</span> <span class="dv">205</span>        <span class="co"># step 1</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>p_205 <span class="op">=</span> np.exp(z_205) <span class="op">/</span> np.exp(z_205).<span class="bu">sum</span>()               <span class="co"># step 2</span></span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> species, z_k, p_k <span class="kw">in</span> <span class="bu">zip</span>(model.classes_, z_205, p_205):</span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>species<span class="sc">}</span><span class="ss">: z = </span><span class="sc">{</span>z_k<span class="sc">:.2f}</span><span class="ss">, p = </span><span class="sc">{</span>p_k<span class="sc">:.3f}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Adelie: z = -0.13, p = 0.277
+Chinstrap: z = 0.45, p = 0.495
+Gentoo: z = -0.32, p = 0.228</code></pre>
+</div>
+</div>
+<p>Chinstrap has the highest score, so it gets the highest probability, 0.495. <code>predict_proba()</code> gives the same numbers:</p>
+<div id="d2f54ba9" class="cell" data-execution_count="16">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>model.predict_proba(pd.DataFrame({feature: [<span class="dv">205</span>]})).<span class="bu">round</span>(<span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display" data-execution_count="16">
+<pre><code>array([[0.277, 0.495, 0.228]])</code></pre>
+</div>
+</div>
+<p>With two classes, softmax of the two scores is the logistic function of their difference, so the two-species model is a special case of this one.</p>
+</section>
+<section id="step-3-from-probabilities-to-species" class="level4">
+<h4 class="anchored" data-anchor-id="step-3-from-probabilities-to-species">Step 3: from probabilities to species</h4>
+<p>Chinstrap has the highest probability, so the model predicts that a penguin with a 205 mm flipper is a Chinstrap.</p>
+<p>In practice, <code>predict()</code> performs all three steps at once. We use it to predict the species of the test penguins:</p>
+<div id="67901c62" class="cell" data-execution_count="17">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>y_pred <span class="op">=</span> model.predict(X_test)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+</section>
+</section>
+<section id="evaluating-the-three-species-model" class="level2">
+<h2 class="anchored" data-anchor-id="evaluating-the-three-species-model">Evaluating the three-species model</h2>
+<p>We compare these predictions with the actual species of the test penguins.</p>
+<section id="confusion-matrix" class="level3">
+<h3 class="anchored" data-anchor-id="confusion-matrix">Confusion matrix</h3>
+<p>A <strong>confusion matrix</strong> compares a classification model’s predictions with the actual classes. Each row is an actual class and each column a predicted class, so each cell counts how many observations of one class were predicted as another. The cells on the diagonal, from top left to bottom right, are the correct predictions. All other cells are mistakes, and show which classes the model confuses.</p>
+<p>For any one class, the cells fall into four groups:</p>
+<ul>
+<li><strong>True positives (TP):</strong> observations of the class that are predicted as that class.</li>
+<li><strong>False negatives (FN):</strong> observations of the class that are predicted as another class.</li>
+<li><strong>False positives (FP):</strong> observations of other classes that are predicted as this class.</li>
+<li><strong>True negatives (TN):</strong> observations of other classes that are not predicted as this class.</li>
+</ul>
+<p>For the test penguins:</p>
+<div id="1ee9cddf" class="cell" data-execution_count="18">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.metrics <span class="im">import</span> ConfusionMatrixDisplay</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>ConfusionMatrixDisplay.from_predictions(y_test, y_pred, cmap<span class="op">=</span><span class="st">"Blues"</span>)</span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="index_files/figure-html/cell-19-output-1.png" width="554" height="431" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>All 31 Gentoos are predicted correctly, but 13 of the 17 Chinstraps are predicted to be Adélies and one Adélie is predicted as a Chinstrap.</p>
+<p>From the point of view of Chinstrap, the 86 test penguins fall into the four groups:</p>
+<ul>
+<li><strong>TP:</strong> 4 Chinstraps predicted as Chinstrap (row Chinstrap, column Chinstrap).</li>
+<li><strong>FN:</strong> 13 Chinstraps predicted as Adélie (row Chinstrap, column Adelie).</li>
+<li><strong>FP:</strong> 1 Adélie predicted as Chinstrap (row Adelie, column Chinstrap).</li>
+<li><strong>TN:</strong> 68 penguins that are not Chinstraps and are not predicted as Chinstraps (the 37 Adélies and 31 Gentoos that are predicted correctly).</li>
+</ul>
+</section>
+<section id="accuracy" class="level3">
+<h3 class="anchored" data-anchor-id="accuracy">Accuracy</h3>
+<p>The <strong>accuracy</strong> is the proportion of all predictions that are correct: the diagonal of the confusion matrix divided by the number of test penguins. Unlike the measures below, it is one number for all species together.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 15%">
+<col style="width: 28%">
+<col style="width: 43%">
+<col style="width: 14%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Measure</th>
+<th>Formula</th>
+<th>Question it answers</th>
+<th>All species</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Accuracy</strong></td>
+<td><span class="math inline">\(\dfrac{\text{correct predictions}}{\text{all predictions}}\)</span></td>
+<td>Of all penguins, what proportion are predicted correctly?</td>
+<td>0.84</td>
+</tr>
+</tbody>
+</table>
+<p>For the test penguins, the diagonal holds 37 Adélies, 4 Chinstraps and 31 Gentoos:</p>
+<p><span class="math display">\[
+\begin{aligned}
+\text{Accuracy} &amp;= \frac{37 + 4 + 31}{86} \\
+  &amp;= 0.84
+\end{aligned}
+\]</span></p>
+<p>scikit-learn calculates it with <code>accuracy_score()</code>:</p>
+<div id="5654544c" class="cell" data-execution_count="19">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Accuracy: </span><span class="sc">{</span>accuracy_score(y_test, y_pred)<span class="sc">:.2f}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Accuracy: 0.84</code></pre>
+</div>
+</div>
+<p>An accuracy of 0.84 looks good, but it hides that the model finds only 4 of the 17 Chinstraps.</p>
+</section>
+<section id="precision-recall-and-f1-score" class="level3">
+<h3 class="anchored" data-anchor-id="precision-recall-and-f1-score">Precision, recall and F1-score</h3>
+<p>The classification report gives three measures for each species, calculated from that species’ TP, FP and FN. The last column gives the values for Chinstrap:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 15%">
+<col style="width: 28%">
+<col style="width: 43%">
+<col style="width: 14%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Measure</th>
+<th>Formula</th>
+<th>Question it answers</th>
+<th>Chinstrap</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Precision</strong></td>
+<td><span class="math inline">\(\dfrac{TP}{TP + FP}\)</span></td>
+<td>Of the penguins predicted as this species, what proportion actually are this species?</td>
+<td>0.80</td>
+</tr>
+<tr class="even">
+<td><strong>Recall</strong></td>
+<td><span class="math inline">\(\dfrac{TP}{TP + FN}\)</span></td>
+<td>Of the penguins that actually are this species, what proportion are predicted as this species?</td>
+<td>0.24</td>
+</tr>
+<tr class="odd">
+<td><strong>F1-score</strong></td>
+<td><span class="math inline">\(\dfrac{2 \times TP}{2 \times TP + FP + FN}\)</span></td>
+<td>How good are precision and recall together? A low value of either pulls it down.</td>
+<td>0.36</td>
+</tr>
+</tbody>
+</table>
+<p>Worked out with the confusion matrix above:</p>
+<p><span class="math display">\[
+\begin{aligned}
+\text{Precision} &amp;= \frac{4}{4 + 1} \\
+  &amp;= 0.80 \\[1ex]
+\text{Recall} &amp;= \frac{4}{4 + 13} \\
+  &amp;= 0.24 \\[1ex]
+\text{F1-score} &amp;= \frac{2 \times 4}{2 \times 4 + 1 + 13} \\
+  &amp;= 0.36
+\end{aligned}
+\]</span></p>
+<div id="4b0746b6" class="cell" data-execution_count="20">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.metrics <span class="im">import</span> classification_report</span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(classification_report(y_test, y_pred))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>              precision    recall  f1-score   support
+
+      Adelie       0.74      0.97      0.84        38
+   Chinstrap       0.80      0.24      0.36        17
+      Gentoo       1.00      1.00      1.00        31
+
+    accuracy                           0.84        86
+   macro avg       0.85      0.74      0.73        86
+weighted avg       0.85      0.84      0.80        86
+</code></pre>
+</div>
+</div>
+<p>The Chinstrap recall is 0.24: the model finds only 4 of the 17 Chinstraps.</p>
+<p>The precision of 0.80 looks better, but it is based on only 5 penguins predicted to be Chinstraps, 4 of them correctly.</p>
+</section>
+</section>
+<section id="majority-class-bias" class="level2">
+<h2 class="anchored" data-anchor-id="majority-class-bias">Majority-class bias</h2>
+<p>When there is a class imbalance, a model may develop a <strong>majority-class bias</strong>, favouring the most common class at the expense of others.</p>
+<p>The probability of each species for every flipper length shows where the model predicts each species:</p>
+<div id="ab1e83f3" class="cell" data-execution_count="21">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>grid <span class="op">=</span> pd.DataFrame({feature: lengths})</span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>probabilities <span class="op">=</span> model.predict_proba(grid)</span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots()</span>
+<span id="cb33-5"><a href="#cb33-5" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> i, species <span class="kw">in</span> <span class="bu">enumerate</span>(model.classes_):</span>
+<span id="cb33-6"><a href="#cb33-6" aria-hidden="true" tabindex="-1"></a>    ax.plot(lengths, probabilities[:, i], color<span class="op">=</span>colours[species], label<span class="op">=</span>species)</span>
+<span id="cb33-7"><a href="#cb33-7" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(xlabel<span class="op">=</span>label, ylabel<span class="op">=</span><span class="st">"Probability"</span>)</span>
+<span id="cb33-8"><a href="#cb33-8" aria-hidden="true" tabindex="-1"></a>ax.legend()</span>
+<span id="cb33-9"><a href="#cb33-9" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="index_files/figure-html/cell-22-output-1.png" width="590" height="431" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The Chinstrap probability never gets much above 0.5. It is only the highest between about 200 and 206 mm, so that is the only range where the model predicts Chinstrap.</p>
+<p>That is what happens with the Chinstraps. Their flippers overlap with Adélie flippers, and there are more than twice as many Adélies. For most flipper lengths where both species occur, a penguin is therefore more likely to be an Adélie, and the model predicts Adélie.</p>
+<p>The model isn’t fitted badly. Given only flipper length, Adélie really is the more likely species for most of these penguins. The problem is the feature: flipper length carries little information about whether a penguin is an Adélie or a Chinstrap. The imbalance only decides which way the mistakes go.</p>
+<section id="giving-the-chinstraps-more-weight" class="level3">
+<h3 class="anchored" data-anchor-id="giving-the-chinstraps-more-weight">Giving the Chinstraps more weight</h3>
+<p>One way to counter the bias is to give the rarer species more weight when fitting the model. With <code>class_weight="balanced"</code>, each species gets the same total weight in the fit, however many penguins it has. A misclassified Chinstrap then counts for more than a misclassified Adélie.</p>
+<div id="927588f0" class="cell" data-execution_count="22">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>model_balanced <span class="op">=</span> LogisticRegression(class_weight<span class="op">=</span><span class="st">"balanced"</span>).fit(X_train, y_train)</span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>y_pred_balanced <span class="op">=</span> model_balanced.predict(X_test)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The same probability plot as before, now for the model with class weights:</p>
+<div id="e632b407" class="cell" data-execution_count="23">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>probabilities_balanced <span class="op">=</span> model_balanced.predict_proba(grid)</span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots()</span>
+<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> i, species <span class="kw">in</span> <span class="bu">enumerate</span>(model_balanced.classes_):</span>
+<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a>    ax.plot(lengths, probabilities_balanced[:, i], color<span class="op">=</span>colours[species], label<span class="op">=</span>species)</span>
+<span id="cb35-6"><a href="#cb35-6" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(xlabel<span class="op">=</span>label, ylabel<span class="op">=</span><span class="st">"Probability"</span>)</span>
+<span id="cb35-7"><a href="#cb35-7" aria-hidden="true" tabindex="-1"></a>ax.legend()</span>
+<span id="cb35-8"><a href="#cb35-8" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="index_files/figure-html/cell-24-output-1.png" width="590" height="431" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The Chinstrap probability now goes up to 0.70, and it is the highest between about 193 and 208 mm instead of 200 and 206 mm. So the model predicts Chinstrap for a much wider range of flipper lengths.</p>
+<p>The confusion matrix for the test penguins:</p>
+<div id="9854421b" class="cell" data-execution_count="24">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>ConfusionMatrixDisplay.from_predictions(y_test, y_pred_balanced, cmap<span class="op">=</span><span class="st">"Blues"</span>)</span>
+<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="index_files/figure-html/cell-25-output-1.png" width="554" height="431" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>And the classification report:</p>
+<div id="285858b3" class="cell" data-execution_count="25">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb37"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(classification_report(y_test, y_pred_balanced))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>              precision    recall  f1-score   support
+
+      Adelie       0.84      0.84      0.84        38
+   Chinstrap       0.65      0.65      0.65        17
+      Gentoo       1.00      1.00      1.00        31
+
+    accuracy                           0.86        86
+   macro avg       0.83      0.83      0.83        86
+weighted avg       0.86      0.86      0.86        86
+</code></pre>
+</div>
+</div>
+<p>The model now finds 11 of the 17 Chinstraps instead of 4, so the Chinstrap recall goes up from 0.24 to 0.65. The price is that 6 Adélies are predicted as Chinstraps instead of 1, so the Adélie recall goes down from 0.97 to 0.84. The mistakes are now split evenly between the two species, 6 each way. The accuracy goes up from 0.84 to 0.86.</p>
+<p>So the weights change which way the mistakes go, not how well flipper length separates Adélies from Chinstraps.</p>
+<p>Other options for dealing with majority-class bias are <strong>oversampling</strong> (adding copies of Chinstraps to the training set) or generating synthetic data points with methods like <strong>SMOTE</strong> (Synthetic Minority Over-sampling Technique).</p>
+</section>
+</section>
+<section id="choosing-a-threshold-roc-curve-and-auc" class="level2">
+<h2 class="anchored" data-anchor-id="choosing-a-threshold-roc-curve-and-auc">Choosing a threshold: ROC curve and AUC</h2>
+<p>So far, every prediction has come from <code>predict()</code>, which picks the species with the highest probability. In practice, some mistakes are often worse than others, and you want to decide for yourself where the model draws the line. For example, for someone who wants to study Chinstraps and uses the model to select penguins to check by eye, finding most of the Chinstraps matters more than checking a few Adélies for nothing.</p>
+<p><code>predict_proba()</code> makes this possible. Instead of taking the highest probability, you predict Chinstrap whenever the probability of Chinstrap is above a <strong>threshold</strong> you choose. A lower threshold finds more Chinstraps, but also predicts more penguins of other species as Chinstraps.</p>
+<p>A <strong>ROC curve</strong> (receiver operating characteristic curve) shows this trade-off for every possible threshold <span class="citation" data-cites="wiki-roc"><a href="#ref-wiki-roc" role="doc-biblioref">[7]</a></span>. It works with two classes, so we look at Chinstrap against the other two species, as we did for precision and recall. Each threshold gives one point on the curve:</p>
+<ul>
+<li>On the y-axis, the <strong>true positive rate</strong>: the proportion of Chinstraps that are found, <span class="math inline">\(\frac{TP}{TP + FN}\)</span>. This is the same as recall.</li>
+<li>On the x-axis, the <strong>false positive rate</strong>: the proportion of other penguins that are predicted as Chinstrap, <span class="math inline">\(\frac{FP}{FP + TN}\)</span>.</li>
+</ul>
+<p>The curve tells you how many false positives it costs to find a given proportion of Chinstraps. That lets you choose a threshold that fits what you need the model for.</p>
+<p>The <strong>AUC</strong> (area under the curve) is the probability that the model gives a randomly chosen Chinstrap a higher probability of Chinstrap than a randomly chosen other penguin. An AUC of 1 means that every Chinstrap is ranked above every other penguin, and an AUC of 0.5 is no better than guessing.</p>
+<p>Because the AUC doesn’t depend on a threshold, it is useful for comparing models before you choose one. For example, you could compare a model that only uses flipper length with one that also uses bill length. The model with the higher AUC is better at separating Chinstraps from the other penguins overall.</p>
+<p>We take the probability of Chinstrap from the model with class weights, and calculate the AUC with <code>roc_auc_score()</code>:</p>
+<div id="1e62d540" class="cell" data-execution_count="26">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.metrics <span class="im">import</span> RocCurveDisplay, roc_auc_score</span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a>is_chinstrap <span class="op">=</span> y_test <span class="op">==</span> <span class="st">"Chinstrap"</span></span>
+<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a>chinstrap <span class="op">=</span> <span class="bu">list</span>(model_balanced.classes_).index(<span class="st">"Chinstrap"</span>)</span>
+<span id="cb39-5"><a href="#cb39-5" aria-hidden="true" tabindex="-1"></a>p_chinstrap <span class="op">=</span> model_balanced.predict_proba(X_test)[:, chinstrap]</span>
+<span id="cb39-6"><a href="#cb39-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-7"><a href="#cb39-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"AUC: </span><span class="sc">{</span>roc_auc_score(is_chinstrap, p_chinstrap)<span class="sc">:.2f}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>AUC: 0.87</code></pre>
+</div>
+</div>
+<p>Each point on a ROC curve is one threshold. <code>roc_curve()</code> gives the false positive rate, true positive rate and threshold of every point. We use it to find the first point where every Chinstrap is found, the highest threshold that still selects all of them:</p>
+<div id="a8a582d5" class="cell" data-execution_count="27">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb41"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.metrics <span class="im">import</span> roc_curve</span>
+<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb41-3"><a href="#cb41-3" aria-hidden="true" tabindex="-1"></a>fpr, tpr, thresholds <span class="op">=</span> roc_curve(is_chinstrap, p_chinstrap)</span>
+<span id="cb41-4"><a href="#cb41-4" aria-hidden="true" tabindex="-1"></a>all_found <span class="op">=</span> np.argmax(tpr <span class="op">==</span> <span class="dv">1</span>)  </span>
+<span id="cb41-5"><a href="#cb41-5" aria-hidden="true" tabindex="-1"></a>threshold_all <span class="op">=</span> thresholds[all_found]</span>
+<span id="cb41-6"><a href="#cb41-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb41-7"><a href="#cb41-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Threshold where all Chinstraps are found: </span><span class="sc">{</span>threshold_all<span class="sc">:.2f}</span><span class="ss">"</span>)</span>
+<span id="cb41-8"><a href="#cb41-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"False positive rate: </span><span class="sc">{</span>fpr[all_found]<span class="sc">:.2f}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Threshold where all Chinstraps are found: 0.33
+False positive rate: 0.41</code></pre>
+</div>
+</div>
+<p><code>RocCurveDisplay</code> plots the curve. The dotted lines mark the false positive rate of <code>predict()</code> (left) and of the threshold where every Chinstrap is found (right):</p>
+<div id="4322b904" class="cell" data-execution_count="28">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb43"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots()</span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a>RocCurveDisplay.from_predictions(</span>
+<span id="cb43-3"><a href="#cb43-3" aria-hidden="true" tabindex="-1"></a>    is_chinstrap, p_chinstrap, name<span class="op">=</span><span class="st">"Chinstrap vs other species"</span>, ax<span class="op">=</span>ax,</span>
+<span id="cb43-4"><a href="#cb43-4" aria-hidden="true" tabindex="-1"></a>    curve_kwargs<span class="op">=</span>{<span class="st">"color"</span>: <span class="st">"purple"</span>},</span>
+<span id="cb43-5"><a href="#cb43-5" aria-hidden="true" tabindex="-1"></a>    plot_chance_level<span class="op">=</span><span class="va">True</span>, chance_level_kw<span class="op">=</span>{<span class="st">"color"</span>: <span class="st">"grey"</span>},</span>
+<span id="cb43-6"><a href="#cb43-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb43-7"><a href="#cb43-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb43-8"><a href="#cb43-8" aria-hidden="true" tabindex="-1"></a>fpr_predict <span class="op">=</span> (y_pred_balanced[<span class="op">~</span>is_chinstrap] <span class="op">==</span> <span class="st">"Chinstrap"</span>).mean()</span>
+<span id="cb43-9"><a href="#cb43-9" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> x <span class="kw">in</span> [fpr_predict, fpr[all_found]]:</span>
+<span id="cb43-10"><a href="#cb43-10" aria-hidden="true" tabindex="-1"></a>    ax.axvline(x, color<span class="op">=</span><span class="st">"grey"</span>, linestyle<span class="op">=</span><span class="st">":"</span>)</span>
+<span id="cb43-11"><a href="#cb43-11" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="index_files/figure-html/cell-29-output-1.png" width="446" height="432" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The grey diagonal is what guessing would give. The further a curve bends towards the top left corner, the better the model separates Chinstraps from the other species. With an AUC of 0.87, flipper length separates them reasonably well, but far from perfectly.</p>
+<p>The left dotted line marks the predictions of <code>predict()</code>, which picks the species with the highest probability. Where it crosses the curve, the true positive rate is 0.65 and the false positive rate is 0.09.</p>
+<p>Someone who wants to find every Chinstrap can follow the curve up to the right dotted line, where the true positive rate reaches 1. There, the false positive rate is 0.41, so about 4 in 10 other penguins are selected as well.</p>
+<p>Which penguins a threshold of 0.33 selects:</p>
+<div id="2f97cd6a" class="cell" data-execution_count="29">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb44"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a>y_test[p_chinstrap <span class="op">&gt;=</span> threshold_all].value_counts()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display" data-execution_count="29">
+<pre><code>species
+Adelie       27
+Chinstrap    17
+Gentoo        1
+Name: count, dtype: int64</code></pre>
+</div>
+</div>
+<p>This finds all 17 Chinstraps, but you would have to check 45 penguins by eye: the 17 Chinstraps, 27 of the 38 Adélies and 1 Gentoo.</p>
+<p>Finding at least 80% of the Chinstraps takes a higher threshold:</p>
+<div id="fc6ff9db" class="cell" data-execution_count="30">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb46"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a>at_least_80 <span class="op">=</span> np.argmax(tpr <span class="op">&gt;=</span> <span class="fl">0.8</span>)  <span class="co"># first point where at least 80% of Chinstraps are found</span></span>
+<span id="cb46-2"><a href="#cb46-2" aria-hidden="true" tabindex="-1"></a>y_test[p_chinstrap <span class="op">&gt;=</span> thresholds[at_least_80]].value_counts()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display" data-execution_count="30">
+<pre><code>species
+Adelie       21
+Chinstrap    14
+Gentoo        1
+Name: count, dtype: int64</code></pre>
+</div>
+</div>
+<p>This finds 14 of the 17 Chinstraps, and you would check 22 penguins that are not Chinstraps instead of 28.</p>
+</section>
+<section id="next-more-features" class="level2">
+<h2 class="anchored" data-anchor-id="next-more-features">Next: more features</h2>
+<p>Flipper length separates Gentoos from the other two species well, but it cannot really tell Adélies and Chinstraps apart. Their flipper lengths overlap too much.</p>
+<p>To do better, the model needs information that differs between Adélies and Chinstraps. In the next post, I will add more features to the model and see whether that helps.</p>
+</section>
+<section id="references" class="level2">
+
+
+
+
+</section>
+
+<div id="quarto-appendix" class="default"><section class="quarto-appendix-contents" role="doc-bibliography" id="quarto-bibliography"><h2 class="anchored quarto-appendix-heading">References</h2><div id="refs" class="references csl-bib-body" data-entry-spacing="0" role="list">
+<div id="ref-horst2020" class="csl-entry" role="listitem">
+<div class="csl-left-margin">[1] </div><div class="csl-right-inline">A. M. Horst, A. P. Hill, and K. B. Gorman, <em><span class="nocase">palmerpenguins</span>: <span>Palmer Archipelago</span> (<span>Antarctica</span>) penguin data</em>. 2020. doi: <a href="https://doi.org/10.5281/zenodo.3960218">10.5281/zenodo.3960218</a>.</div>
+</div>
+<div id="ref-lter-adelie" class="csl-entry" role="listitem">
+<div class="csl-left-margin">[2] </div><div class="csl-right-inline">Palmer Station Antarctica LTER and K. Gorman, <span>“Structural size measurements and isotopic signatures of foraging among adult male and female <span>Adélie</span> penguins (<span><em>Pygoscelis adeliae</em></span>) nesting along the <span>Palmer Archipelago</span> near <span>Palmer Station</span>, 2007-2009.”</span> Environmental Data Initiative, 2020. doi: <a href="https://doi.org/10.6073/pasta/98b16d7d563f265cb52372c8ca99e60f">10.6073/pasta/98b16d7d563f265cb52372c8ca99e60f</a>.</div>
+</div>
+<div id="ref-lter-chinstrap" class="csl-entry" role="listitem">
+<div class="csl-left-margin">[3] </div><div class="csl-right-inline">Palmer Station Antarctica LTER and K. Gorman, <span>“Structural size measurements and isotopic signatures of foraging among adult male and female <span>Chinstrap</span> penguin (<span><em>Pygoscelis antarcticus</em></span>) nesting along the <span>Palmer Archipelago</span> near <span>Palmer Station</span>, 2007-2009.”</span> Environmental Data Initiative, 2020. doi: <a href="https://doi.org/10.6073/pasta/c14dfcfada8ea13a17536e73eb6fbe9e">10.6073/pasta/c14dfcfada8ea13a17536e73eb6fbe9e</a>.</div>
+</div>
+<div id="ref-lter-gentoo" class="csl-entry" role="listitem">
+<div class="csl-left-margin">[4] </div><div class="csl-right-inline">Palmer Station Antarctica LTER and K. Gorman, <span>“Structural size measurements and isotopic signatures of foraging among adult male and female <span>Gentoo</span> penguin (<span><em>Pygoscelis papua</em></span>) nesting along the <span>Palmer Archipelago</span> near <span>Palmer Station</span>, 2007-2009.”</span> Environmental Data Initiative, 2020. doi: <a href="https://doi.org/10.6073/pasta/7fca67fb28d56ee2ffa3d9370ebda689">10.6073/pasta/7fca67fb28d56ee2ffa3d9370ebda689</a>.</div>
+</div>
+<div id="ref-wiki-logistic" class="csl-entry" role="listitem">
+<div class="csl-left-margin">[5] </div><div class="csl-right-inline">Wikipedia contributors, <span>“Logistic regression.”</span> Wikipedia. Accessed: Dec. 09, 2026. [Online]. Available: <a href="https://en.wikipedia.org/wiki/Logistic_regression">https://en.wikipedia.org/wiki/Logistic_regression</a></div>
+</div>
+<div id="ref-sklearn-logistic" class="csl-entry" role="listitem">
+<div class="csl-left-margin">[6] </div><div class="csl-right-inline"><span class="nocase">scikit-learn developers</span>, <span>“Logistic regression (<span class="nocase">scikit-learn</span> user guide, section 1.1.11).”</span> scikit-learn documentation. Accessed: Dec. 09, 2026. [Online]. Available: <a href="https://scikit-learn.org/stable/modules/linear_model.html#logistic-regression">https://scikit-learn.org/stable/modules/linear_model.html#logistic-regression</a></div>
+</div>
+<div id="ref-wiki-roc" class="csl-entry" role="listitem">
+<div class="csl-left-margin">[7] </div><div class="csl-right-inline">Wikipedia contributors, <span>“Receiver operating characteristic.”</span> Wikipedia. Accessed: Dec. 14, 2026. [Online]. Available: <a href="https://en.wikipedia.org/wiki/Receiver_operating_characteristic">https://en.wikipedia.org/wiki/Receiver_operating_characteristic</a></div>
+</div>
+</div></section></div></main> <!-- /main -->
+<script type="module">
+
+  const banner = document.querySelector(".quarto-title-banner");
+
+
+
+  if (banner) {
+
+    const root = document.querySelector('meta[name="quarto:offset"]').content;
+
+    const folder = `${root}assets/banners/`;
+
+    const names = await fetch(`${folder}banners.json`).then((response) => response.json());
+
+    const name = names[Math.floor(Math.random() * names.length)];
+
+    banner.style.backgroundImage = `url("${folder}${name}")`;
+
+  }
+
+</script>
+
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/stellaprins\.github\.io\/blog\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

@@ -10,7 +10,1378 @@
 <atom:link href="https://stellaprins.github.io/blog/index.xml" rel="self" type="application/rss+xml"/>
 <description>Notes on things that interest me.</description>
 <generator>quarto-1.10.18</generator>
-<lastBuildDate>Wed, 09 Dec 2026 00:00:00 GMT</lastBuildDate>
+<lastBuildDate>Mon, 14 Dec 2026 00:00:00 GMT</lastBuildDate>
+<item>
+  <title>Logistic Regression with scikit-learn: Predicting Penguin Species from Flipper Length</title>
+  <dc:creator>Stella Prins</dc:creator>
+  <link>https://stellaprins.github.io/blog/posts/2026-12-14-penguins-logistic-regression-flipper-length/</link>
+  <description><![CDATA[ 
+
+
+
+
+
+<p>In the <a href="../../posts/2026-12-09-penguins-linear-regression/index.html">previous post</a> we used linear regression to predict a penguin’s body mass in grams from the length of its flipper.</p>
+<p>Here we use the same Palmer Penguins dataset <span class="citation" data-cites="horst2020">[1]</span>, and again flipper length. This time, though, we predict which species a penguin belongs to: Adélie <span class="citation" data-cites="lter-adelie">[2]</span>, Chinstrap <span class="citation" data-cites="lter-chinstrap">[3]</span> or Gentoo <span class="citation" data-cites="lter-gentoo">[4]</span>.</p>
+<p>We start with two species, Adélie and Gentoo, to see how logistic regression works, then add the Chinstraps and look at model performance metrics.</p>
+<section id="run-the-code-yourself" class="level2">
+<h2 class="anchored" data-anchor-id="run-the-code-yourself">Run the code yourself</h2>
+<p>This post is also available as a <a href="2026-12-14-penguins-logistic-regression-flipper-length.ipynb" download="2026-12-14-penguins-logistic-regression-flipper-length.ipynb">Jupyter notebook</a>.</p>
+<p>To run it, also download <a href="pyproject.toml" download="pyproject.toml"><code>pyproject.toml</code></a>, which lists the packages the notebook needs, and save both files in a folder of their own.</p>
+<p>Open a terminal in that folder and start the notebook with <a href="https://docs.astral.sh/uv/">uv</a>:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><span class="ex" style="color: null;
+background-color: null;
+font-style: inherit;">uv</span> run jupyter lab 2026-12-14-penguins-logistic-regression-flipper-length.ipynb</span></code></pre></div></div>
+<p>The first time, <code>uv run</code> creates an environment in the folder and installs the packages from <code>pyproject.toml</code>. After that, the same command opens the notebook straight away.</p>
+</section>
+<section id="the-data" class="level2">
+<h2 class="anchored" data-anchor-id="the-data">The data</h2>
+<p>We load the dataset, select our feature and target, drop the rows with missing values and look at how many penguins we have of each species.</p>
+<div id="a86a894d" class="cell" data-execution_count="1">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">from</span> palmerpenguins <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> load_penguins</span>
+<span id="cb2-2"></span>
+<span id="cb2-3">penguins <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> load_penguins()</span>
+<span id="cb2-4">feature <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"flipper_length_mm"</span></span>
+<span id="cb2-5">target <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"species"</span></span>
+<span id="cb2-6">penguins_subset <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> penguins[[feature, target]].dropna()</span>
+<span id="cb2-7"></span>
+<span id="cb2-8">X <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> penguins_subset[[feature]]</span>
+<span id="cb2-9">y <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> penguins_subset[target]</span>
+<span id="cb2-10"></span>
+<span id="cb2-11">y.value_counts()</span></code></pre></div></div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<pre><code>species
+Adelie       151
+Gentoo       123
+Chinstrap     68
+Name: count, dtype: int64</code></pre>
+</div>
+</div>
+<p>With 151 Adélies, 123 Gentoos and 68 Chinstraps, the classes are imbalanced. We will come back to this later.</p>
+<section id="flipper-length-per-species" class="level3">
+<h3 class="anchored" data-anchor-id="flipper-length-per-species">Flipper length per species</h3>
+<p>Now we use <a href="https://seaborn.pydata.org/">seaborn</a> to plot the flipper lengths per species. The data points are jittered so they are not all plotted on top of each other.</p>
+<div id="79d35c40" class="cell" data-execution_count="2">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> numpy <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">as</span> np</span>
+<span id="cb4-2"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> matplotlib.pyplot <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">as</span> plt</span>
+<span id="cb4-3"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> seaborn <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">as</span> sns</span>
+<span id="cb4-4"></span>
+<span id="cb4-5">colours <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> {<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Adelie"</span>: <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"darkorange"</span>, <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Chinstrap"</span>: <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"purple"</span>, <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Gentoo"</span>: <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"teal"</span>}</span>
+<span id="cb4-6">label <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Flipper length (mm)"</span></span>
+<span id="cb4-7"></span>
+<span id="cb4-8">ax <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> sns.stripplot(</span>
+<span id="cb4-9">    penguins_subset, x<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>target, y<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>feature,</span>
+<span id="cb4-10">    hue<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>target, palette<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>colours, alpha<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.5</span></span>
+<span id="cb4-11">)</span>
+<span id="cb4-12">ax.set_ylabel(label)</span>
+<span id="cb4-13">plt.show()</span></code></pre></div></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="https://stellaprins.github.io/blog/posts/2026-12-14-penguins-logistic-regression-flipper-length/index_files/figure-html/cell-3-output-1.png" width="594" height="431" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Gentoos have clearly longer flippers than the other two species, and Adélie and Chinstrap flippers overlap a lot.</p>
+</section>
+</section>
+<section id="training-and-test-sets" class="level2">
+<h2 class="anchored" data-anchor-id="training-and-test-sets">Training and test sets</h2>
+<p>We want to know how well the model works on penguins it hasn’t seen, so we keep a test set apart, as in the previous post.</p>
+<p>Because the classes are imbalanced, we use <code>stratify=y</code>. This keeps the proportion of each species the same in both sets, so the test set doesn’t end up with very few Chinstraps by chance.</p>
+<div id="37875a06" class="cell" data-execution_count="3">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">from</span> sklearn.model_selection <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> train_test_split</span>
+<span id="cb5-2"></span>
+<span id="cb5-3">X_train, X_test, y_train, y_test <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> train_test_split(</span>
+<span id="cb5-4">    X, y, random_state<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>, stratify<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>y</span>
+<span id="cb5-5">)</span></code></pre></div></div>
+</div>
+</section>
+<section id="the-logistic-regression-model" class="level2">
+<h2 class="anchored" data-anchor-id="the-logistic-regression-model">The logistic regression model</h2>
+<p>Linear regression predicts a continuous value, such as a penguin’s body mass in the <a href="../../posts/2026-12-09-penguins-linear-regression/index.html">previous post</a>.</p>
+<p>Logistic regression models the probability that an observation belongs to a class, given its features, and predicts a class from those probabilities.</p>
+<p>It does this in three steps:</p>
+<ol type="1">
+<li>Calculate a score <img src="https://latex.codecogs.com/png.latex?z"> for each class: the intercept plus a weighted sum of the features, as in linear regression. The weights are the model’s coefficients.</li>
+<li>Transform the scores into probabilities between 0 and 1. With two classes, this uses the <strong>logistic function</strong>, an S-shaped curve. With more classes, it uses the <strong>softmax function</strong>, which makes the probabilities add up to 1.</li>
+<li>Predict the class with the highest probability. With two classes, this is the same as comparing the probability with a threshold of 0.5.</li>
+</ol>
+<section id="two-species-adélie-and-gentoo" class="level3">
+<h3 class="anchored" data-anchor-id="two-species-adélie-and-gentoo">Two species: Adélie and Gentoo</h3>
+<p>To illustrate the three steps, we start with two species, Adélie and Gentoo. We take them from the training and test sets we already have:</p>
+<div id="371133f2" class="cell" data-execution_count="4">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1">in_train <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> y_train.isin([<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Adelie"</span>, <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Gentoo"</span>])</span>
+<span id="cb6-2">in_test <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> y_test.isin([<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Adelie"</span>, <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Gentoo"</span>])</span>
+<span id="cb6-3"></span>
+<span id="cb6-4">X_two_train, y_two_train <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> X_train[in_train], y_train[in_train]</span>
+<span id="cb6-5">X_two_test, y_two_test <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> X_test[in_test], y_test[in_test]</span></code></pre></div></div>
+</div>
+<section id="how-fitting-finds-the-coefficients" class="level4">
+<h4 class="anchored" data-anchor-id="how-fitting-finds-the-coefficients">How fitting finds the coefficients</h4>
+<p>For linear regression with least squares, a formula gives the coefficients directly. Logistic regression has no such formula. Instead, a solver starts with some coefficients and calculates, for each training penguin, the probability the model gives to its actual species. It then adjusts the coefficients to make those probabilities higher, and repeats this until they stop improving. This is called <strong>maximum likelihood</strong>, and it is the same as minimising the <strong>log loss</strong>, also called cross-entropy.</p>
+<p>By default, <code>fit()</code> also keeps the coefficients small with a penalty. More on that below.</p>
+<div id="afb94034" class="cell" data-execution_count="5">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">from</span> sklearn.linear_model <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> LogisticRegression</span>
+<span id="cb7-2"></span>
+<span id="cb7-3">model_two_species <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> LogisticRegression().fit(X_two_train, y_two_train)</span></code></pre></div></div>
+</div>
+<p><code>LogisticRegression</code> comes from <code>sklearn.linear_model</code>, the same module as <code>LinearRegression</code> in the previous post. It is a linear model because <img src="https://latex.codecogs.com/png.latex?z"> is a linear function of the features.</p>
+<p>We’ll look at the coefficients it found below.</p>
+</section>
+<section id="step-1-the-score-z" class="level4">
+<h4 class="anchored" data-anchor-id="step-1-the-score-z">Step 1: the score <img src="https://latex.codecogs.com/png.latex?z"></h4>
+<p>As in <a href="../../posts/2026-12-09-penguins-linear-regression/index.html#the-linear-regression-model">linear regression</a>, <img src="https://latex.codecogs.com/png.latex?z"> is the intercept <img src="https://latex.codecogs.com/png.latex?%5Cbeta_0"> plus the weighted sum of the features <img src="https://latex.codecogs.com/png.latex?X_1,%20%5Cdots,%20X_n">:</p>
+<p><img src="https://latex.codecogs.com/png.latex?z%20=%20%5Cbeta_0%20+%20%5Cbeta_1%20X_1%20+%20%5Cdots%20+%20%5Cbeta_n%20X_n"></p>
+<p>With flipper length as the only feature, <img src="https://latex.codecogs.com/png.latex?z%20=%20%5Cbeta_0%20+%20%5Cbeta_1%20X_1">. After fitting, scikit-learn stores <img src="https://latex.codecogs.com/png.latex?%5Cbeta_0"> in <code>intercept_</code> and <img src="https://latex.codecogs.com/png.latex?%5Cbeta_1"> in <code>coef_</code>:</p>
+<div id="f44ea2ef" class="cell" data-execution_count="6">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1">b0 <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> model_two_species.intercept_[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>]</span>
+<span id="cb8-2">b1 <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> model_two_species.coef_[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>][<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>]</span>
+<span id="cb8-3"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"β0 = </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>b0<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.4f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">, β1 = </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>b1<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.4f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"</span>)</span></code></pre></div></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>β0 = -133.2859, β1 = 0.6492</code></pre>
+</div>
+</div>
+<p>So <img src="https://latex.codecogs.com/png.latex?z%20=%20-133.2859%20+%200.6492%20%5Ctimes%20%5Ctext%7Bflipper%20length%7D">.</p>
+<p>A 200 mm flipper gives <img src="https://latex.codecogs.com/png.latex?z%20=%20-3.45">, and a 210 mm flipper <img src="https://latex.codecogs.com/png.latex?z%20=%203.04">. <img src="https://latex.codecogs.com/png.latex?z"> can be any real number, so it is not a probability.</p>
+</section>
+<section id="step-2-from-z-to-a-probability" class="level4">
+<h4 class="anchored" data-anchor-id="step-2-from-z-to-a-probability">Step 2: from <img src="https://latex.codecogs.com/png.latex?z"> to a probability</h4>
+<p>scikit-learn sorts the species alphabetically and stores them in <code>model_two_species.classes_</code>. It codes the second one, Gentoo, as <img src="https://latex.codecogs.com/png.latex?y%20=%201">, and the first, Adélie, as <img src="https://latex.codecogs.com/png.latex?y%20=%200">. The coefficients therefore describe Gentoo: a positive <img src="https://latex.codecogs.com/png.latex?%5Cbeta_1"> means that longer flippers make Gentoo more likely.</p>
+<p>The logistic (sigmoid) function converts <img src="https://latex.codecogs.com/png.latex?z"> into <img src="https://latex.codecogs.com/png.latex?p">, the probability that a penguin is a Gentoo given its features <span class="citation" data-cites="wiki-logistic">[5]</span>:</p>
+<p><img src="https://latex.codecogs.com/png.latex?p%20=%20P(y=1%20%5Cmid%20X)%20=%20%5Cfrac%7B1%7D%7B1%20+%20e%5E%7B-z%7D%7D"></p>
+<p><img src="https://latex.codecogs.com/png.latex?p"> is below 0.5 when <img src="https://latex.codecogs.com/png.latex?z"> is negative, exactly 0.5 when <img src="https://latex.codecogs.com/png.latex?z%20=%200">, and above 0.5 when <img src="https://latex.codecogs.com/png.latex?z"> is positive. For the 200 mm flipper, <img src="https://latex.codecogs.com/png.latex?z%20=%20-3.45"> gives <img src="https://latex.codecogs.com/png.latex?p%20=%200.03">. For the 210 mm flipper, <img src="https://latex.codecogs.com/png.latex?z%20=%203.04"> gives <img src="https://latex.codecogs.com/png.latex?p%20=%200.95">.</p>
+<p><code>predict_proba()</code> does steps 1 and 2 for us. It returns one column per species, in the order of <code>classes_</code>:</p>
+<div id="35f0ac86" class="cell" data-execution_count="7">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> pandas <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">as</span> pd</span>
+<span id="cb10-2"></span>
+<span id="cb10-3">flippers <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> pd.DataFrame({feature: [<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">200</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">210</span>]})</span>
+<span id="cb10-4">pd.DataFrame(</span>
+<span id="cb10-5">    model_two_species.predict_proba(flippers),</span>
+<span id="cb10-6">    columns<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>model_two_species.classes_, index<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">200</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">210</span>],</span>
+<span id="cb10-7">).<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">round</span>(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">3</span>)</span></code></pre></div></div>
+<div class="cell-output cell-output-display" data-execution_count="7">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">Adelie</th>
+<th data-quarto-table-cell-role="th">Gentoo</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<th data-quarto-table-cell-role="th">200</th>
+<td>0.969</td>
+<td>0.031</td>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">210</th>
+<td>0.046</td>
+<td>0.954</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The Gentoo column gives the same probabilities.</p>
+</section>
+<section id="step-3-from-probability-to-species" class="level4">
+<h4 class="anchored" data-anchor-id="step-3-from-probability-to-species">Step 3: from probability to species</h4>
+<p>With two classes, the model predicts Gentoo when <img src="https://latex.codecogs.com/png.latex?p%20%3E%200.5">. That is when <img src="https://latex.codecogs.com/png.latex?z%20%3E%200">, so the <strong>decision boundary</strong> is the flipper length where <img src="https://latex.codecogs.com/png.latex?z%20=%200">. Solving <img src="https://latex.codecogs.com/png.latex?%5Cbeta_0%20+%20%5Cbeta_1%20X_1%20=%200"> gives <img src="https://latex.codecogs.com/png.latex?X_1%20=%20-%5Cbeta_0%20/%20%5Cbeta_1">:</p>
+<div id="b10d86c8" class="cell" data-execution_count="8">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1">boundary <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span>b0 <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> b1</span>
+<span id="cb11-2"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"Decision boundary: </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>boundary<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.1f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;"> mm"</span>)</span></code></pre></div></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Decision boundary: 205.3 mm</code></pre>
+</div>
+</div>
+<p>Penguins with flippers longer than 205.3 mm are predicted to be Gentoos.</p>
+<p><code>predict()</code> does all three steps:</p>
+<div id="e681bf4b" class="cell" data-execution_count="9">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">for</span> length, species <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">in</span> <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">zip</span>([<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">200</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">210</span>], model_two_species.predict(flippers)):</span>
+<span id="cb13-2">    <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"</span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>length<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;"> mm: </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>species<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"</span>)</span></code></pre></div></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>200 mm: Adelie
+210 mm: Gentoo</code></pre>
+</div>
+</div>
+<p>The 200 mm penguin is predicted to be an Adélie, and the 210 mm penguin a Gentoo.</p>
+<p>The plot shows the three steps together. The S-shaped curve is <img src="https://latex.codecogs.com/png.latex?p"> for every flipper length, and the dashed line is the decision boundary, where the curve crosses 0.5. The points are the training penguins, plotted at 0 (Adélie) or 1 (Gentoo).</p>
+<div id="f1927274" class="cell" data-execution_count="10">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1">lengths <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.linspace(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">170</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">235</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">200</span>)</span>
+<span id="cb15-2">z <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> b0 <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> b1 <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> lengths               <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># step 1</span></span>
+<span id="cb15-3">p_gentoo <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> (<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> np.exp(<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span>z))     <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># step 2</span></span>
+<span id="cb15-4"></span>
+<span id="cb15-5">train_two <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> X_two_train.assign(species<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>y_two_train)</span>
+<span id="cb15-6"></span>
+<span id="cb15-7">ax <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> sns.scatterplot(</span>
+<span id="cb15-8">    train_two, x<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>feature, y<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>train_two[target].eq(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Gentoo"</span>).astype(<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">int</span>),</span>
+<span id="cb15-9">    hue<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>target, palette<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>colours, alpha<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.5</span></span>
+<span id="cb15-10">)</span>
+<span id="cb15-11">ax.plot(lengths, p_gentoo, color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"black"</span>)</span>
+<span id="cb15-12">ax.axvline(boundary, color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"grey"</span>, linestyle<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"--"</span>)  <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># step 3</span></span>
+<span id="cb15-13">ax.<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">set</span>(xlabel<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>label, ylabel<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Probability of Gentoo"</span>)</span>
+<span id="cb15-14">plt.show()</span></code></pre></div></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="https://stellaprins.github.io/blog/posts/2026-12-14-penguins-logistic-regression-flipper-length/index_files/figure-html/cell-11-output-1.png" width="590" height="431" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The curve is steep because the two species hardly overlap. Only flippers between 203 and 210 mm occur in both.</p>
+</section>
+<section id="interpreting-the-coefficient" class="level4">
+<h4 class="anchored" data-anchor-id="interpreting-the-coefficient">Interpreting the coefficient</h4>
+<p><img src="https://latex.codecogs.com/png.latex?%5Cbeta_1"> is hard to interpret directly. What we usually want to know is how the probability of Gentoo changes with flipper length. Three related terms connect <img src="https://latex.codecogs.com/png.latex?%5Cbeta_1"> to that probability:</p>
+<ul>
+<li><strong>Odds</strong>: the probability of Gentoo divided by the probability of Adélie. Odds of 3 mean that the model considers Gentoo three times as likely as Adélie.</li>
+<li><strong>Log-odds</strong>, or <strong>logit</strong>: the natural logarithm of the odds. In logistic regression, they are equal to <img src="https://latex.codecogs.com/png.latex?z">, so they go up by <img src="https://latex.codecogs.com/png.latex?%5Cbeta_1"> for every extra millimetre.</li>
+<li><strong>Odds ratio</strong>: the odds at one flipper length divided by the odds at another. It shows how much the odds change.</li>
+</ul>
+<p>The table shows how to calculate each of them from the fitted coefficients, working down from the log-odds:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 24%">
+<col style="width: 36%">
+<col style="width: 20%">
+<col style="width: 20%">
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>Formula</th>
+<th>Range</th>
+<th>Neutral value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Log-odds (<img src="https://latex.codecogs.com/png.latex?z">)</td>
+<td><img src="https://latex.codecogs.com/png.latex?%5Cbeta_0%20+%20%5Cbeta_1%20X_1"></td>
+<td><img src="https://latex.codecogs.com/png.latex?-%5Cinfty"> to <img src="https://latex.codecogs.com/png.latex?%5Cinfty"></td>
+<td>0</td>
+</tr>
+<tr class="even">
+<td>Odds</td>
+<td><img src="https://latex.codecogs.com/png.latex?e%5Ez"></td>
+<td>0 to <img src="https://latex.codecogs.com/png.latex?%5Cinfty"></td>
+<td>1</td>
+</tr>
+<tr class="odd">
+<td>Probability (<img src="https://latex.codecogs.com/png.latex?p">)</td>
+<td><img src="https://latex.codecogs.com/png.latex?%5Cdfrac%7B%5Ctext%7Bodds%7D%7D%7B1%20+%20%5Ctext%7Bodds%7D%7D"></td>
+<td>0 to 1</td>
+<td>0.5</td>
+</tr>
+<tr class="even">
+<td>Odds ratio</td>
+<td><img src="https://latex.codecogs.com/png.latex?%5Cdfrac%7B%5Ctext%7Bodds%7D(X_1%20+%201)%7D%7B%5Ctext%7Bodds%7D(X_1)%7D%20=%20e%5E%7B%5Cbeta_1%7D"></td>
+<td>0 to <img src="https://latex.codecogs.com/png.latex?%5Cinfty"></td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<p>At the neutral values of the first three, both species are equally likely, which is the decision boundary. An odds ratio of 1 would mean that flipper length makes no difference.</p>
+<p>For a penguin with a 205 mm flipper:</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Cbegin%7Baligned%7D%0Az%20&amp;=%20-133.2859%20+%200.6492%20%5Ctimes%20205%20%5C%5C%0A%20%20&amp;=%20-0.20%20%5C%5C%5B1ex%5D%0A%5Ctext%7Bodds%7D%20&amp;=%20e%5E%7B-0.20%7D%20%5C%5C%0A%20%20&amp;=%200.82%20%5C%5C%5B1ex%5D%0Ap%20&amp;=%20%5Cfrac%7B0.82%7D%7B1%20+%200.82%7D%20%5C%5C%0A%20%20&amp;=%200.45%0A%5Cend%7Baligned%7D%0A"></p>
+<p>The same calculation for a 206 mm flipper, next to the 205 mm one:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 40%">
+<col style="width: 30%">
+<col style="width: 30%">
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>205 mm flipper</th>
+<th>206 mm flipper</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Log-odds (<img src="https://latex.codecogs.com/png.latex?z">)</td>
+<td>−0.20</td>
+<td>0.45</td>
+</tr>
+<tr class="even">
+<td>Odds</td>
+<td>0.82</td>
+<td>1.57</td>
+</tr>
+<tr class="odd">
+<td>Probability (<img src="https://latex.codecogs.com/png.latex?p">)</td>
+<td>0.45</td>
+<td>0.61</td>
+</tr>
+</tbody>
+</table>
+<p>One extra millimetre adds <img src="https://latex.codecogs.com/png.latex?%5Cbeta_1%20=%200.65"> to the log-odds and multiplies the odds by <img src="https://latex.codecogs.com/png.latex?1.57%20/%200.82%20=%20e%5E%7B0.65%7D%20%5Capprox%201.91">, the odds ratio. That is the same for every millimetre. The change in probability, though, depends on where you start. From 205 to 206 mm, the probability goes up from 0.45 to 0.61. From 215 to 216 mm, the odds are again multiplied by 1.91, but the probability only goes up from 0.998 to 0.999, because it is already close to 1.</p>
+</section>
+<section id="regularisation" class="level4">
+<h4 class="anchored" data-anchor-id="regularisation">Regularisation</h4>
+<p>By default, <code>LogisticRegression</code> adds an <strong>L2 penalty</strong>, the sum of the squared coefficients, to the log loss. This keeps the coefficients small. Adding a penalty like this is called <strong>regularisation</strong>, and the L2 penalty is the same one that Ridge regression adds to linear regression, as mentioned in the <a href="../../posts/2026-12-09-penguins-linear-regression/index.html">previous post</a>.</p>
+<p>Its strength is set by <code>alpha</code>, as in scikit-learn’s <code>Ridge</code>. The higher <code>alpha</code>, the more large coefficients are penalised, which helps to prevent overfitting. The default is <code>alpha=1</code>, and <code>alpha=0</code> switches the penalty off:</p>
+<div id="a8674860" class="cell" data-execution_count="11">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1">model_no_penalty <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> LogisticRegression(alpha<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>).fit(X_two_train, y_two_train)</span>
+<span id="cb16-2"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"β1 without penalty = </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>model_no_penalty<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span>coef_[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>][<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>]<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.4f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"</span>)</span></code></pre></div></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>β1 without penalty = 0.6682</code></pre>
+</div>
+</div>
+<p>Here the penalty makes little difference: without it, <img src="https://latex.codecogs.com/png.latex?%5Cbeta_1"> would be 0.67 instead of 0.65.</p>
+</section>
+<section id="accuracy-on-the-test-set" class="level4">
+<h4 class="anchored" data-anchor-id="accuracy-on-the-test-set">Accuracy on the test set</h4>
+<p>We use <code>predict()</code> on the test penguins, which the model hasn’t seen:</p>
+<div id="5f22d36b" class="cell" data-execution_count="12">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">from</span> sklearn.metrics <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> accuracy_score</span>
+<span id="cb18-2"></span>
+<span id="cb18-3">y_two_pred <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> model_two_species.predict(X_two_test)</span>
+<span id="cb18-4"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"Training accuracy: </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>model_two_species<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span>score(X_two_train, y_two_train)<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.3f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"</span>)</span>
+<span id="cb18-5"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"Test accuracy: </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>accuracy_score(y_two_test, y_two_pred)<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.3f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"</span>)</span></code></pre></div></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Training accuracy: 0.985
+Test accuracy: 1.000</code></pre>
+</div>
+</div>
+<p>Flipper length classifies all 69 test penguins correctly.</p>
+</section>
+</section>
+<section id="all-three-species" class="level3">
+<h3 class="anchored" data-anchor-id="all-three-species">All three species</h3>
+<p>Now we add the Chinstraps back and fit the model to all training penguins:</p>
+<div id="0610707b" class="cell" data-execution_count="13">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb20-1">model <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> LogisticRegression().fit(X_train, y_train)</span></code></pre></div></div>
+</div>
+<p>With more than two classes, scikit-learn automatically uses the softmax function <span class="citation" data-cites="sklearn-logistic">[6]</span>.</p>
+<section id="step-1-one-score-per-species" class="level4">
+<h4 class="anchored" data-anchor-id="step-1-one-score-per-species">Step 1: one score per species</h4>
+<p>The model calculates a score <img src="https://latex.codecogs.com/png.latex?z_k"> for each species <img src="https://latex.codecogs.com/png.latex?k">, each with its own intercept and coefficient:</p>
+<p><img src="https://latex.codecogs.com/png.latex?z_k%20=%20%5Cbeta_%7B0,k%7D%20+%20%5Cbeta_%7B1,k%7D%20X_1"></p>
+<p><code>intercept_</code> and <code>coef_</code> now have one row per species, in the order of <code>classes_</code>:</p>
+<div id="c0ba1883" class="cell" data-execution_count="14">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">for</span> species, b0_k, b1_k <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">in</span> <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">zip</span>(model.classes_, model.intercept_, model.coef_[:, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>]):</span>
+<span id="cb21-2">    <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"</span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>species<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">: β0 = </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>b0_k<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.2f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">, β1 = </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>b1_k<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.2f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"</span>)</span></code></pre></div></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Adelie: β0 = 51.89, β1 = -0.25
+Chinstrap: β0 = 28.59, β1 = -0.14
+Gentoo: β0 = -80.48, β1 = 0.39</code></pre>
+</div>
+</div>
+<p>The Gentoo score goes up with flipper length, and the Adélie score goes down. The Chinstrap score goes down too, but more slowly than the Adélie score.</p>
+</section>
+<section id="step-2-from-scores-to-probabilities" class="level4">
+<h4 class="anchored" data-anchor-id="step-2-from-scores-to-probabilities">Step 2: from scores to probabilities</h4>
+<p>The <strong>softmax function</strong> turns the three scores into probabilities in two steps. First, it takes <img src="https://latex.codecogs.com/png.latex?e%5E%7Bz_k%7D"> of each score, as we did to get the odds in the two-species model. This makes every score positive, and a higher score still gives a larger number. Then it divides each of these numbers by their total, so that the three probabilities add up to 1.</p>
+<p><img src="https://latex.codecogs.com/png.latex?P(y=k%20%5Cmid%20X)%20=%20%5Cfrac%7Be%5E%7Bz_k%7D%7D%7B%5Csum_j%20e%5E%7Bz_j%7D%7D"></p>
+<p>The species with the highest score gets the highest probability. For a 205 mm flipper:</p>
+<div id="3ac71921" class="cell" data-execution_count="15">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb23-1">z_205 <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> model.intercept_ <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> model.coef_[:, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>] <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">205</span>        <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># step 1</span></span>
+<span id="cb23-2">p_205 <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.exp(z_205) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> np.exp(z_205).<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">sum</span>()               <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># step 2</span></span>
+<span id="cb23-3"><span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">for</span> species, z_k, p_k <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">in</span> <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">zip</span>(model.classes_, z_205, p_205):</span>
+<span id="cb23-4">    <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"</span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>species<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">: z = </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>z_k<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.2f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">, p = </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>p_k<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.3f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"</span>)</span></code></pre></div></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Adelie: z = -0.13, p = 0.277
+Chinstrap: z = 0.45, p = 0.495
+Gentoo: z = -0.32, p = 0.228</code></pre>
+</div>
+</div>
+<p>Chinstrap has the highest score, so it gets the highest probability, 0.495. <code>predict_proba()</code> gives the same numbers:</p>
+<div id="d2f54ba9" class="cell" data-execution_count="16">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb25-1">model.predict_proba(pd.DataFrame({feature: [<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">205</span>]})).<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">round</span>(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">3</span>)</span></code></pre></div></div>
+<div class="cell-output cell-output-display" data-execution_count="16">
+<pre><code>array([[0.277, 0.495, 0.228]])</code></pre>
+</div>
+</div>
+<p>With two classes, softmax of the two scores is the logistic function of their difference, so the two-species model is a special case of this one.</p>
+</section>
+<section id="step-3-from-probabilities-to-species" class="level4">
+<h4 class="anchored" data-anchor-id="step-3-from-probabilities-to-species">Step 3: from probabilities to species</h4>
+<p>Chinstrap has the highest probability, so the model predicts that a penguin with a 205 mm flipper is a Chinstrap.</p>
+<p>In practice, <code>predict()</code> performs all three steps at once. We use it to predict the species of the test penguins:</p>
+<div id="67901c62" class="cell" data-execution_count="17">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb27-1">y_pred <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> model.predict(X_test)</span></code></pre></div></div>
+</div>
+</section>
+</section>
+</section>
+<section id="evaluating-the-three-species-model" class="level2">
+<h2 class="anchored" data-anchor-id="evaluating-the-three-species-model">Evaluating the three-species model</h2>
+<p>We compare these predictions with the actual species of the test penguins.</p>
+<section id="confusion-matrix" class="level3">
+<h3 class="anchored" data-anchor-id="confusion-matrix">Confusion matrix</h3>
+<p>A <strong>confusion matrix</strong> compares a classification model’s predictions with the actual classes. Each row is an actual class and each column a predicted class, so each cell counts how many observations of one class were predicted as another. The cells on the diagonal, from top left to bottom right, are the correct predictions. All other cells are mistakes, and show which classes the model confuses.</p>
+<p>For any one class, the cells fall into four groups:</p>
+<ul>
+<li><strong>True positives (TP):</strong> observations of the class that are predicted as that class.</li>
+<li><strong>False negatives (FN):</strong> observations of the class that are predicted as another class.</li>
+<li><strong>False positives (FP):</strong> observations of other classes that are predicted as this class.</li>
+<li><strong>True negatives (TN):</strong> observations of other classes that are not predicted as this class.</li>
+</ul>
+<p>For the test penguins:</p>
+<div id="1ee9cddf" class="cell" data-execution_count="18">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb28-1"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">from</span> sklearn.metrics <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> ConfusionMatrixDisplay</span>
+<span id="cb28-2"></span>
+<span id="cb28-3">ConfusionMatrixDisplay.from_predictions(y_test, y_pred, cmap<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Blues"</span>)</span>
+<span id="cb28-4">plt.show()</span></code></pre></div></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="https://stellaprins.github.io/blog/posts/2026-12-14-penguins-logistic-regression-flipper-length/index_files/figure-html/cell-19-output-1.png" width="554" height="431" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>All 31 Gentoos are predicted correctly, but 13 of the 17 Chinstraps are predicted to be Adélies and one Adélie is predicted as a Chinstrap.</p>
+<p>From the point of view of Chinstrap, the 86 test penguins fall into the four groups:</p>
+<ul>
+<li><strong>TP:</strong> 4 Chinstraps predicted as Chinstrap (row Chinstrap, column Chinstrap).</li>
+<li><strong>FN:</strong> 13 Chinstraps predicted as Adélie (row Chinstrap, column Adelie).</li>
+<li><strong>FP:</strong> 1 Adélie predicted as Chinstrap (row Adelie, column Chinstrap).</li>
+<li><strong>TN:</strong> 68 penguins that are not Chinstraps and are not predicted as Chinstraps (the 37 Adélies and 31 Gentoos that are predicted correctly).</li>
+</ul>
+</section>
+<section id="accuracy" class="level3">
+<h3 class="anchored" data-anchor-id="accuracy">Accuracy</h3>
+<p>The <strong>accuracy</strong> is the proportion of all predictions that are correct: the diagonal of the confusion matrix divided by the number of test penguins. Unlike the measures below, it is one number for all species together.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 15%">
+<col style="width: 28%">
+<col style="width: 43%">
+<col style="width: 14%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Measure</th>
+<th>Formula</th>
+<th>Question it answers</th>
+<th>All species</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Accuracy</strong></td>
+<td><img src="https://latex.codecogs.com/png.latex?%5Cdfrac%7B%5Ctext%7Bcorrect%20predictions%7D%7D%7B%5Ctext%7Ball%20predictions%7D%7D"></td>
+<td>Of all penguins, what proportion are predicted correctly?</td>
+<td>0.84</td>
+</tr>
+</tbody>
+</table>
+<p>For the test penguins, the diagonal holds 37 Adélies, 4 Chinstraps and 31 Gentoos:</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Cbegin%7Baligned%7D%0A%5Ctext%7BAccuracy%7D%20&amp;=%20%5Cfrac%7B37%20+%204%20+%2031%7D%7B86%7D%20%5C%5C%0A%20%20&amp;=%200.84%0A%5Cend%7Baligned%7D%0A"></p>
+<p>scikit-learn calculates it with <code>accuracy_score()</code>:</p>
+<div id="5654544c" class="cell" data-execution_count="19">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb29-1"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"Accuracy: </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>accuracy_score(y_test, y_pred)<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.2f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"</span>)</span></code></pre></div></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Accuracy: 0.84</code></pre>
+</div>
+</div>
+<p>An accuracy of 0.84 looks good, but it hides that the model finds only 4 of the 17 Chinstraps.</p>
+</section>
+<section id="precision-recall-and-f1-score" class="level3">
+<h3 class="anchored" data-anchor-id="precision-recall-and-f1-score">Precision, recall and F1-score</h3>
+<p>The classification report gives three measures for each species, calculated from that species’ TP, FP and FN. The last column gives the values for Chinstrap:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 15%">
+<col style="width: 28%">
+<col style="width: 43%">
+<col style="width: 14%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Measure</th>
+<th>Formula</th>
+<th>Question it answers</th>
+<th>Chinstrap</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Precision</strong></td>
+<td><img src="https://latex.codecogs.com/png.latex?%5Cdfrac%7BTP%7D%7BTP%20+%20FP%7D"></td>
+<td>Of the penguins predicted as this species, what proportion actually are this species?</td>
+<td>0.80</td>
+</tr>
+<tr class="even">
+<td><strong>Recall</strong></td>
+<td><img src="https://latex.codecogs.com/png.latex?%5Cdfrac%7BTP%7D%7BTP%20+%20FN%7D"></td>
+<td>Of the penguins that actually are this species, what proportion are predicted as this species?</td>
+<td>0.24</td>
+</tr>
+<tr class="odd">
+<td><strong>F1-score</strong></td>
+<td><img src="https://latex.codecogs.com/png.latex?%5Cdfrac%7B2%20%5Ctimes%20TP%7D%7B2%20%5Ctimes%20TP%20+%20FP%20+%20FN%7D"></td>
+<td>How good are precision and recall together? A low value of either pulls it down.</td>
+<td>0.36</td>
+</tr>
+</tbody>
+</table>
+<p>Worked out with the confusion matrix above:</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Cbegin%7Baligned%7D%0A%5Ctext%7BPrecision%7D%20&amp;=%20%5Cfrac%7B4%7D%7B4%20+%201%7D%20%5C%5C%0A%20%20&amp;=%200.80%20%5C%5C%5B1ex%5D%0A%5Ctext%7BRecall%7D%20&amp;=%20%5Cfrac%7B4%7D%7B4%20+%2013%7D%20%5C%5C%0A%20%20&amp;=%200.24%20%5C%5C%5B1ex%5D%0A%5Ctext%7BF1-score%7D%20&amp;=%20%5Cfrac%7B2%20%5Ctimes%204%7D%7B2%20%5Ctimes%204%20+%201%20+%2013%7D%20%5C%5C%0A%20%20&amp;=%200.36%0A%5Cend%7Baligned%7D%0A"></p>
+<div id="4b0746b6" class="cell" data-execution_count="20">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb31-1"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">from</span> sklearn.metrics <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> classification_report</span>
+<span id="cb31-2"></span>
+<span id="cb31-3"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(classification_report(y_test, y_pred))</span></code></pre></div></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>              precision    recall  f1-score   support
+
+      Adelie       0.74      0.97      0.84        38
+   Chinstrap       0.80      0.24      0.36        17
+      Gentoo       1.00      1.00      1.00        31
+
+    accuracy                           0.84        86
+   macro avg       0.85      0.74      0.73        86
+weighted avg       0.85      0.84      0.80        86
+</code></pre>
+</div>
+</div>
+<p>The Chinstrap recall is 0.24: the model finds only 4 of the 17 Chinstraps.</p>
+<p>The precision of 0.80 looks better, but it is based on only 5 penguins predicted to be Chinstraps, 4 of them correctly.</p>
+</section>
+</section>
+<section id="majority-class-bias" class="level2">
+<h2 class="anchored" data-anchor-id="majority-class-bias">Majority-class bias</h2>
+<p>When there is a class imbalance, a model may develop a <strong>majority-class bias</strong>, favouring the most common class at the expense of others.</p>
+<p>The probability of each species for every flipper length shows where the model predicts each species:</p>
+<div id="ab1e83f3" class="cell" data-execution_count="21">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb33-1">grid <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> pd.DataFrame({feature: lengths})</span>
+<span id="cb33-2">probabilities <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> model.predict_proba(grid)</span>
+<span id="cb33-3"></span>
+<span id="cb33-4">fig, ax <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> plt.subplots()</span>
+<span id="cb33-5"><span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">for</span> i, species <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">in</span> <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">enumerate</span>(model.classes_):</span>
+<span id="cb33-6">    ax.plot(lengths, probabilities[:, i], color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>colours[species], label<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>species)</span>
+<span id="cb33-7">ax.<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">set</span>(xlabel<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>label, ylabel<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Probability"</span>)</span>
+<span id="cb33-8">ax.legend()</span>
+<span id="cb33-9">plt.show()</span></code></pre></div></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="https://stellaprins.github.io/blog/posts/2026-12-14-penguins-logistic-regression-flipper-length/index_files/figure-html/cell-22-output-1.png" width="590" height="431" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The Chinstrap probability never gets much above 0.5. It is only the highest between about 200 and 206 mm, so that is the only range where the model predicts Chinstrap.</p>
+<p>That is what happens with the Chinstraps. Their flippers overlap with Adélie flippers, and there are more than twice as many Adélies. For most flipper lengths where both species occur, a penguin is therefore more likely to be an Adélie, and the model predicts Adélie.</p>
+<p>The model isn’t fitted badly. Given only flipper length, Adélie really is the more likely species for most of these penguins. The problem is the feature: flipper length carries little information about whether a penguin is an Adélie or a Chinstrap. The imbalance only decides which way the mistakes go.</p>
+<section id="giving-the-chinstraps-more-weight" class="level3">
+<h3 class="anchored" data-anchor-id="giving-the-chinstraps-more-weight">Giving the Chinstraps more weight</h3>
+<p>One way to counter the bias is to give the rarer species more weight when fitting the model. With <code>class_weight="balanced"</code>, each species gets the same total weight in the fit, however many penguins it has. A misclassified Chinstrap then counts for more than a misclassified Adélie.</p>
+<div id="927588f0" class="cell" data-execution_count="22">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb34-1">model_balanced <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> LogisticRegression(class_weight<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"balanced"</span>).fit(X_train, y_train)</span>
+<span id="cb34-2">y_pred_balanced <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> model_balanced.predict(X_test)</span></code></pre></div></div>
+</div>
+<p>The same probability plot as before, now for the model with class weights:</p>
+<div id="e632b407" class="cell" data-execution_count="23">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb35-1">probabilities_balanced <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> model_balanced.predict_proba(grid)</span>
+<span id="cb35-2"></span>
+<span id="cb35-3">fig, ax <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> plt.subplots()</span>
+<span id="cb35-4"><span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">for</span> i, species <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">in</span> <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">enumerate</span>(model_balanced.classes_):</span>
+<span id="cb35-5">    ax.plot(lengths, probabilities_balanced[:, i], color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>colours[species], label<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>species)</span>
+<span id="cb35-6">ax.<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">set</span>(xlabel<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>label, ylabel<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Probability"</span>)</span>
+<span id="cb35-7">ax.legend()</span>
+<span id="cb35-8">plt.show()</span></code></pre></div></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="https://stellaprins.github.io/blog/posts/2026-12-14-penguins-logistic-regression-flipper-length/index_files/figure-html/cell-24-output-1.png" width="590" height="431" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The Chinstrap probability now goes up to 0.70, and it is the highest between about 193 and 208 mm instead of 200 and 206 mm. So the model predicts Chinstrap for a much wider range of flipper lengths.</p>
+<p>The confusion matrix for the test penguins:</p>
+<div id="9854421b" class="cell" data-execution_count="24">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb36-1">ConfusionMatrixDisplay.from_predictions(y_test, y_pred_balanced, cmap<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Blues"</span>)</span>
+<span id="cb36-2">plt.show()</span></code></pre></div></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="https://stellaprins.github.io/blog/posts/2026-12-14-penguins-logistic-regression-flipper-length/index_files/figure-html/cell-25-output-1.png" width="554" height="431" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>And the classification report:</p>
+<div id="285858b3" class="cell" data-execution_count="25">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb37" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb37-1"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(classification_report(y_test, y_pred_balanced))</span></code></pre></div></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>              precision    recall  f1-score   support
+
+      Adelie       0.84      0.84      0.84        38
+   Chinstrap       0.65      0.65      0.65        17
+      Gentoo       1.00      1.00      1.00        31
+
+    accuracy                           0.86        86
+   macro avg       0.83      0.83      0.83        86
+weighted avg       0.86      0.86      0.86        86
+</code></pre>
+</div>
+</div>
+<p>The model now finds 11 of the 17 Chinstraps instead of 4, so the Chinstrap recall goes up from 0.24 to 0.65. The price is that 6 Adélies are predicted as Chinstraps instead of 1, so the Adélie recall goes down from 0.97 to 0.84. The mistakes are now split evenly between the two species, 6 each way. The accuracy goes up from 0.84 to 0.86.</p>
+<p>So the weights change which way the mistakes go, not how well flipper length separates Adélies from Chinstraps.</p>
+<p>Other options for dealing with majority-class bias are <strong>oversampling</strong> (adding copies of Chinstraps to the training set) or generating synthetic data points with methods like <strong>SMOTE</strong> (Synthetic Minority Over-sampling Technique).</p>
+</section>
+</section>
+<section id="choosing-a-threshold-roc-curve-and-auc" class="level2">
+<h2 class="anchored" data-anchor-id="choosing-a-threshold-roc-curve-and-auc">Choosing a threshold: ROC curve and AUC</h2>
+<p>So far, every prediction has come from <code>predict()</code>, which picks the species with the highest probability. In practice, some mistakes are often worse than others, and you want to decide for yourself where the model draws the line. For example, for someone who wants to study Chinstraps and uses the model to select penguins to check by eye, finding most of the Chinstraps matters more than checking a few Adélies for nothing.</p>
+<p><code>predict_proba()</code> makes this possible. Instead of taking the highest probability, you predict Chinstrap whenever the probability of Chinstrap is above a <strong>threshold</strong> you choose. A lower threshold finds more Chinstraps, but also predicts more penguins of other species as Chinstraps.</p>
+<p>A <strong>ROC curve</strong> (receiver operating characteristic curve) shows this trade-off for every possible threshold <span class="citation" data-cites="wiki-roc">[7]</span>. It works with two classes, so we look at Chinstrap against the other two species, as we did for precision and recall. Each threshold gives one point on the curve:</p>
+<ul>
+<li>On the y-axis, the <strong>true positive rate</strong>: the proportion of Chinstraps that are found, <img src="https://latex.codecogs.com/png.latex?%5Cfrac%7BTP%7D%7BTP%20+%20FN%7D">. This is the same as recall.</li>
+<li>On the x-axis, the <strong>false positive rate</strong>: the proportion of other penguins that are predicted as Chinstrap, <img src="https://latex.codecogs.com/png.latex?%5Cfrac%7BFP%7D%7BFP%20+%20TN%7D">.</li>
+</ul>
+<p>The curve tells you how many false positives it costs to find a given proportion of Chinstraps. That lets you choose a threshold that fits what you need the model for.</p>
+<p>The <strong>AUC</strong> (area under the curve) is the probability that the model gives a randomly chosen Chinstrap a higher probability of Chinstrap than a randomly chosen other penguin. An AUC of 1 means that every Chinstrap is ranked above every other penguin, and an AUC of 0.5 is no better than guessing.</p>
+<p>Because the AUC doesn’t depend on a threshold, it is useful for comparing models before you choose one. For example, you could compare a model that only uses flipper length with one that also uses bill length. The model with the higher AUC is better at separating Chinstraps from the other penguins overall.</p>
+<p>We take the probability of Chinstrap from the model with class weights, and calculate the AUC with <code>roc_auc_score()</code>:</p>
+<div id="1e62d540" class="cell" data-execution_count="26">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb39-1"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">from</span> sklearn.metrics <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> RocCurveDisplay, roc_auc_score</span>
+<span id="cb39-2"></span>
+<span id="cb39-3">is_chinstrap <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> y_test <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">==</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Chinstrap"</span></span>
+<span id="cb39-4">chinstrap <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">list</span>(model_balanced.classes_).index(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Chinstrap"</span>)</span>
+<span id="cb39-5">p_chinstrap <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> model_balanced.predict_proba(X_test)[:, chinstrap]</span>
+<span id="cb39-6"></span>
+<span id="cb39-7"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"AUC: </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>roc_auc_score(is_chinstrap, p_chinstrap)<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.2f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"</span>)</span></code></pre></div></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>AUC: 0.87</code></pre>
+</div>
+</div>
+<p>Each point on a ROC curve is one threshold. <code>roc_curve()</code> gives the false positive rate, true positive rate and threshold of every point. We use it to find the first point where every Chinstrap is found, the highest threshold that still selects all of them:</p>
+<div id="a8a582d5" class="cell" data-execution_count="27">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb41" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb41-1"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">from</span> sklearn.metrics <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> roc_curve</span>
+<span id="cb41-2"></span>
+<span id="cb41-3">fpr, tpr, thresholds <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> roc_curve(is_chinstrap, p_chinstrap)</span>
+<span id="cb41-4">all_found <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.argmax(tpr <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">==</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>)  </span>
+<span id="cb41-5">threshold_all <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> thresholds[all_found]</span>
+<span id="cb41-6"></span>
+<span id="cb41-7"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"Threshold where all Chinstraps are found: </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>threshold_all<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.2f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"</span>)</span>
+<span id="cb41-8"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"False positive rate: </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>fpr[all_found]<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.2f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"</span>)</span></code></pre></div></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Threshold where all Chinstraps are found: 0.33
+False positive rate: 0.41</code></pre>
+</div>
+</div>
+<p><code>RocCurveDisplay</code> plots the curve. The dotted lines mark the false positive rate of <code>predict()</code> (left) and of the threshold where every Chinstrap is found (right):</p>
+<div id="4322b904" class="cell" data-execution_count="28">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb43" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb43-1">fig, ax <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> plt.subplots()</span>
+<span id="cb43-2">RocCurveDisplay.from_predictions(</span>
+<span id="cb43-3">    is_chinstrap, p_chinstrap, name<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Chinstrap vs other species"</span>, ax<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>ax,</span>
+<span id="cb43-4">    curve_kwargs<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>{<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"color"</span>: <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"purple"</span>},</span>
+<span id="cb43-5">    plot_chance_level<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">True</span>, chance_level_kw<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>{<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"color"</span>: <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"grey"</span>},</span>
+<span id="cb43-6">)</span>
+<span id="cb43-7"></span>
+<span id="cb43-8">fpr_predict <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> (y_pred_balanced[<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">~</span>is_chinstrap] <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">==</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Chinstrap"</span>).mean()</span>
+<span id="cb43-9"><span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">for</span> x <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">in</span> [fpr_predict, fpr[all_found]]:</span>
+<span id="cb43-10">    ax.axvline(x, color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"grey"</span>, linestyle<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">":"</span>)</span>
+<span id="cb43-11">plt.show()</span></code></pre></div></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="https://stellaprins.github.io/blog/posts/2026-12-14-penguins-logistic-regression-flipper-length/index_files/figure-html/cell-29-output-1.png" width="446" height="432" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The grey diagonal is what guessing would give. The further a curve bends towards the top left corner, the better the model separates Chinstraps from the other species. With an AUC of 0.87, flipper length separates them reasonably well, but far from perfectly.</p>
+<p>The left dotted line marks the predictions of <code>predict()</code>, which picks the species with the highest probability. Where it crosses the curve, the true positive rate is 0.65 and the false positive rate is 0.09.</p>
+<p>Someone who wants to find every Chinstrap can follow the curve up to the right dotted line, where the true positive rate reaches 1. There, the false positive rate is 0.41, so about 4 in 10 other penguins are selected as well.</p>
+<p>Which penguins a threshold of 0.33 selects:</p>
+<div id="2f97cd6a" class="cell" data-execution_count="29">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb44" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb44-1">y_test[p_chinstrap <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">&gt;=</span> threshold_all].value_counts()</span></code></pre></div></div>
+<div class="cell-output cell-output-display" data-execution_count="29">
+<pre><code>species
+Adelie       27
+Chinstrap    17
+Gentoo        1
+Name: count, dtype: int64</code></pre>
+</div>
+</div>
+<p>This finds all 17 Chinstraps, but you would have to check 45 penguins by eye: the 17 Chinstraps, 27 of the 38 Adélies and 1 Gentoo.</p>
+<p>Finding at least 80% of the Chinstraps takes a higher threshold:</p>
+<div id="fc6ff9db" class="cell" data-execution_count="30">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb46" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb46-1">at_least_80 <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.argmax(tpr <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">&gt;=</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.8</span>)  <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># first point where at least 80% of Chinstraps are found</span></span>
+<span id="cb46-2">y_test[p_chinstrap <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">&gt;=</span> thresholds[at_least_80]].value_counts()</span></code></pre></div></div>
+<div class="cell-output cell-output-display" data-execution_count="30">
+<pre><code>species
+Adelie       21
+Chinstrap    14
+Gentoo        1
+Name: count, dtype: int64</code></pre>
+</div>
+</div>
+<p>This finds 14 of the 17 Chinstraps, and you would check 22 penguins that are not Chinstraps instead of 28.</p>
+</section>
+<section id="next-more-features" class="level2">
+<h2 class="anchored" data-anchor-id="next-more-features">Next: more features</h2>
+<p>Flipper length separates Gentoos from the other two species well, but it cannot really tell Adélies and Chinstraps apart. Their flipper lengths overlap too much.</p>
+<p>To do better, the model needs information that differs between Adélies and Chinstraps. In the next post, I will add more features to the model and see whether that helps.</p>
+</section>
+<section id="references" class="level2">
+
+
+
+
+</section>
+
+<div id="quarto-appendix" class="default"><section class="quarto-appendix-contents" id="quarto-bibliography"><h2 class="anchored quarto-appendix-heading">References</h2><div id="refs" class="references csl-bib-body" data-entry-spacing="0">
+<div id="ref-horst2020" class="csl-entry">
+<div class="csl-left-margin">[1] </div><div class="csl-right-inline">A. M. Horst, A. P. Hill, and K. B. Gorman, <em><span class="nocase">palmerpenguins</span>: <span>Palmer Archipelago</span> (<span>Antarctica</span>) penguin data</em>. 2020. doi: <a href="https://doi.org/10.5281/zenodo.3960218">10.5281/zenodo.3960218</a>.</div>
+</div>
+<div id="ref-lter-adelie" class="csl-entry">
+<div class="csl-left-margin">[2] </div><div class="csl-right-inline">Palmer Station Antarctica LTER and K. Gorman, <span>“Structural size measurements and isotopic signatures of foraging among adult male and female <span>Adélie</span> penguins (<span><em>Pygoscelis adeliae</em></span>) nesting along the <span>Palmer Archipelago</span> near <span>Palmer Station</span>, 2007-2009.”</span> Environmental Data Initiative, 2020. doi: <a href="https://doi.org/10.6073/pasta/98b16d7d563f265cb52372c8ca99e60f">10.6073/pasta/98b16d7d563f265cb52372c8ca99e60f</a>.</div>
+</div>
+<div id="ref-lter-chinstrap" class="csl-entry">
+<div class="csl-left-margin">[3] </div><div class="csl-right-inline">Palmer Station Antarctica LTER and K. Gorman, <span>“Structural size measurements and isotopic signatures of foraging among adult male and female <span>Chinstrap</span> penguin (<span><em>Pygoscelis antarcticus</em></span>) nesting along the <span>Palmer Archipelago</span> near <span>Palmer Station</span>, 2007-2009.”</span> Environmental Data Initiative, 2020. doi: <a href="https://doi.org/10.6073/pasta/c14dfcfada8ea13a17536e73eb6fbe9e">10.6073/pasta/c14dfcfada8ea13a17536e73eb6fbe9e</a>.</div>
+</div>
+<div id="ref-lter-gentoo" class="csl-entry">
+<div class="csl-left-margin">[4] </div><div class="csl-right-inline">Palmer Station Antarctica LTER and K. Gorman, <span>“Structural size measurements and isotopic signatures of foraging among adult male and female <span>Gentoo</span> penguin (<span><em>Pygoscelis papua</em></span>) nesting along the <span>Palmer Archipelago</span> near <span>Palmer Station</span>, 2007-2009.”</span> Environmental Data Initiative, 2020. doi: <a href="https://doi.org/10.6073/pasta/7fca67fb28d56ee2ffa3d9370ebda689">10.6073/pasta/7fca67fb28d56ee2ffa3d9370ebda689</a>.</div>
+</div>
+<div id="ref-wiki-logistic" class="csl-entry">
+<div class="csl-left-margin">[5] </div><div class="csl-right-inline">Wikipedia contributors, <span>“Logistic regression.”</span> Wikipedia. Accessed: Dec. 09, 2026. [Online]. Available: <a href="https://en.wikipedia.org/wiki/Logistic_regression">https://en.wikipedia.org/wiki/Logistic_regression</a></div>
+</div>
+<div id="ref-sklearn-logistic" class="csl-entry">
+<div class="csl-left-margin">[6] </div><div class="csl-right-inline"><span class="nocase">scikit-learn developers</span>, <span>“Logistic regression (<span class="nocase">scikit-learn</span> user guide, section 1.1.11).”</span> scikit-learn documentation. Accessed: Dec. 09, 2026. [Online]. Available: <a href="https://scikit-learn.org/stable/modules/linear_model.html#logistic-regression">https://scikit-learn.org/stable/modules/linear_model.html#logistic-regression</a></div>
+</div>
+<div id="ref-wiki-roc" class="csl-entry">
+<div class="csl-left-margin">[7] </div><div class="csl-right-inline">Wikipedia contributors, <span>“Receiver operating characteristic.”</span> Wikipedia. Accessed: Dec. 14, 2026. [Online]. Available: <a href="https://en.wikipedia.org/wiki/Receiver_operating_characteristic">https://en.wikipedia.org/wiki/Receiver_operating_characteristic</a></div>
+</div>
+</div></section></div> ]]></description>
+  <category>python</category>
+  <category>scikit-learn</category>
+  <category>machine learning</category>
+  <category>tutorial</category>
+  <guid>https://stellaprins.github.io/blog/posts/2026-12-14-penguins-logistic-regression-flipper-length/</guid>
+  <pubDate>Mon, 14 Dec 2026 00:00:00 GMT</pubDate>
+  <media:content url="https://stellaprins.github.io/blog/posts/2026-12-09-penguins-linear-regression/images/derek-oyen-3Xd5j9-drDA-unsplash.jpg" medium="image" type="image/jpeg"/>
+</item>
 <item>
   <title>Linear Regression with scikit-learn: Predicting Penguin Body Mass from Flipper Length</title>
   <dc:creator>Stella Prins</dc:creator>
