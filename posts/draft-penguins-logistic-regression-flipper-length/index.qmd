@@ -3,10 +3,12 @@ title: "Logistic Regression with scikit-learn: Predicting Penguin Species from F
 description: "Here I use scikit-learn to predict a penguin's species from the length of its flipper."
 date: "2026-12-11"
 categories: [python, scikit-learn, machine learning, tutorial]
-image: images/derek-oyen-3Xd5j9-drDA-unsplash.jpg
+image: ../2026-12-09-penguins-linear-regression/images/derek-oyen-3Xd5j9-drDA-unsplash.jpg
 bibliography: references.bib
 csl: ieee.csl
 fig-align: left
+resources:
+  - pyproject.toml
 format:
   html: default
   ipynb:
@@ -17,25 +19,23 @@ format:
 
 In the [previous post](../2026-12-09-penguins-linear-regression/index.qmd) we used linear regression to predict a penguin's body mass in grams from the length of its flipper.
 
-Here we will use the same Palmer Penguins dataset [@gorman2014; @horst2020], and again we use flipper length. However, this time we predict which species a penguin belongs to: Adélie [@lter-adelie], Chinstrap [@lter-chinstrap] or Gentoo [@lter-gentoo].
+Here we use the same Palmer Penguins dataset [@gorman2014; @horst2020], and again flipper length. This time, though, we predict which species a penguin belongs to: Adélie [@lter-adelie], Chinstrap [@lter-chinstrap] or Gentoo [@lter-gentoo].
 
-We start with two Adélie and Gentoo penguins to see how logistic regression works, then add the Chinstrap and look at model performance metrics.
+We start with two species, Adélie and Gentoo, to see how logistic regression works, then add the Chinstraps and look at model performance metrics.
 
 ## Run the code yourself
 
 This post is also available as a [Jupyter notebook](draft-penguins-logistic-regression-flipper-length.ipynb){download="draft-penguins-logistic-regression-flipper-length.ipynb"}.
 
-Set up the environment as in the [previous post](../2026-12-09-penguins-linear-regression/index.qmd#run-the-code-yourself), with one extra package, `seaborn`, for the strip plot:
+To run it, also download [`pyproject.toml`](pyproject.toml){download="pyproject.toml"}, which lists the packages the notebook needs, and save both files in a folder of their own.
 
-```bash
-uv pip install seaborn
-```
-
-Then open this notebook instead of the previous one:
+Open a terminal in that folder and start the notebook with [uv](https://docs.astral.sh/uv/):
 
 ```bash
 uv run jupyter lab draft-penguins-logistic-regression-flipper-length.ipynb
 ```
+
+The first time, `uv run` creates an environment in the folder and installs the packages from `pyproject.toml`. After that, the same command opens the notebook straight away.
 
 ## The data
 
@@ -105,27 +105,35 @@ It does this in three steps:
 2. Transform the scores into probabilities between 0 and 1. With two classes, this uses the **logistic function**, an S-shaped curve. With more classes, it uses the **softmax function**, which makes the probabilities add up to 1.
 3. Predict the class with the highest probability. With two classes, this is the same as comparing the probability with a threshold of 0.5.
 
-Fitting the model means finding the coefficients that make the actual classes of the training data as probable as possible.
-
 ### Two species: Adélie and Gentoo
 
-To illustrate the three steps, we start with two species, Adélie and Gentoo. We take them from the training and test sets we already have, and fit the model to the training penguins:
+To illustrate the three steps, we start with two species, Adélie and Gentoo. We take them from the training and test sets we already have:
 
 ```{python}
-from sklearn.linear_model import LogisticRegression
-
 in_train = y_train.isin(["Adelie", "Gentoo"])
 in_test = y_test.isin(["Adelie", "Gentoo"])
 
 X_two_train, y_two_train = X_train[in_train], y_train[in_train]
 X_two_test, y_two_test = X_test[in_test], y_test[in_test]
+```
+
+#### How fitting finds the coefficients
+
+For linear regression with least squares, a formula gives the coefficients directly. Logistic regression has no such formula. Instead, a solver starts with some coefficients and calculates, for each training penguin, the probability the model gives to its actual species. It then adjusts the coefficients to make those probabilities higher, and repeats this until they stop improving. This is called **maximum likelihood**, and it is the same as minimising the **log loss**, also called cross-entropy.
+
+By default, `fit()` also keeps the coefficients small with a penalty. More on that below.
+
+```{python}
+from sklearn.linear_model import LogisticRegression
 
 model_two_species = LogisticRegression().fit(X_two_train, y_two_train)
 ```
 
 `LogisticRegression` comes from `sklearn.linear_model`, the same module as `LinearRegression` in the previous post. It is a linear model because $z$ is a linear function of the features.
 
-#### Step 1: the weighted sum
+We'll look at the coefficients it found below.
+
+#### Step 1: the score $z$
 
 As in [linear regression](../2026-12-09-penguins-linear-regression/index.qmd#the-linear-regression-model), $z$ is the intercept $\beta_0$ plus the weighted sum of the features $X_1, \dots, X_n$:
 
@@ -151,7 +159,21 @@ The logistic (sigmoid) function converts $z$ into $p$, the probability that a pe
 
 $$p = P(y=1 \mid X) = \frac{1}{1 + e^{-z}}$$
 
-$p$ is below 0.5 when $z$ is negative, exactly 0.5 when $z = 0$, and above 0.5 when $z$ is positive.
+$p$ is below 0.5 when $z$ is negative, exactly 0.5 when $z = 0$, and above 0.5 when $z$ is positive. For the 200 mm flipper, $z = -3.45$ gives $p = 0.03$. For the 210 mm flipper, $z = 3.04$ gives $p = 0.95$.
+
+`predict_proba()` does steps 1 and 2 for us. It returns one column per species, in the order of `classes_`:
+
+```{python}
+import pandas as pd
+
+flippers = pd.DataFrame({feature: [200, 210]})
+pd.DataFrame(
+    model_two_species.predict_proba(flippers),
+    columns=model_two_species.classes_, index=[200, 210],
+).round(3)
+```
+
+The Gentoo column gives the same probabilities.
 
 #### Step 3: from probability to species
 
@@ -163,6 +185,15 @@ print(f"Decision boundary: {boundary:.1f} mm")
 ```
 
 Penguins with flippers longer than 205.3 mm are predicted to be Gentoos.
+
+`predict()` does all three steps:
+
+```{python}
+for length, species in zip([200, 210], model_two_species.predict(flippers)):
+    print(f"{length} mm: {species}")
+```
+
+The 200 mm penguin is predicted to be an Adélie, and the 210 mm penguin a Gentoo.
 
 The plot shows the three steps together. The S-shaped curve is $p$ for every flipper length, and the dashed line is the decision boundary, where the curve crosses 0.5. The points are the training penguins, plotted at 0 (Adélie) or 1 (Gentoo).
 
@@ -187,43 +218,66 @@ The curve is steep because the two species hardly overlap. Only flippers between
 
 #### Interpreting the coefficient
 
-$\beta_1$ is hard to interpret directly. What we usually want to know is the probability that a penguin is a Gentoo, and how that probability changes with flipper length. Four related terms connect $\beta_1$ to these probabilities and to the S-curve:
+$\beta_1$ is hard to interpret directly. What we usually want to know is how the probability of Gentoo changes with flipper length. Three related terms connect $\beta_1$ to that probability:
 
-- **Log-odds**, or **logit**: the natural logarithm of the odds. In logistic regression, they are equal to $z$, so they go up by $\beta_1$ for every extra millimetre. Positive log-odds mean that the model considers Gentoo more likely than Adélie.
-- **Odds**: $p / (1 - p)$, here the probability of Gentoo divided by the probability of Adélie. Odds of 3 mean that the model considers Gentoo three times as likely as Adélie.
-- **Probability**: $p = P(y = 1 \mid X)$, the model's estimated probability that a penguin with flipper length $X_1$ is a Gentoo. This is what the S-curve shows.
-- **Odds ratio**: the odds at one flipper length divided by the odds at another. For flipper lengths 1 mm apart, it is $e^{\beta_1}$.
+- **Odds**: the probability of Gentoo divided by the probability of Adélie. Odds of 3 mean that the model considers Gentoo three times as likely as Adélie.
+- **Log-odds**, or **logit**: the natural logarithm of the odds. In logistic regression, they are equal to $z$, so they go up by $\beta_1$ for every extra millimetre.
+- **Odds ratio**: the odds at one flipper length divided by the odds at another. It shows how much the odds change.
 
-The table shows how to calculate each of them from the fitted coefficients, working down from the log-odds. 
+The table shows how to calculate each of them from the fitted coefficients, working down from the log-odds:
 
-The last two columns in the table below work through the calculation for two penguins, with 205 mm and 206 mm flippers.
+| | Formula | Range | Neutral value |
+|---|---|---|---|
+| Log-odds ($z$) | $\beta_0 + \beta_1 X_1$ | $-\infty$ to $\infty$ | 0 |
+| Odds | $e^z$ | 0 to $\infty$ | 1 |
+| Probability ($p$) | $\dfrac{\text{odds}}{1 + \text{odds}}$ | 0 to 1 | 0.5 |
+| Odds ratio | $\dfrac{\text{odds}(X_1 + 1)}{\text{odds}(X_1)} = e^{\beta_1}$ | 0 to $\infty$ | 1 |
 
-At the neutral values of the first three, both species are equally likely, which is the decision boundary. An odds ratio of 1 would mean that flipper length makes no difference. 
+: {tbl-colwidths="[24,36,20,20]"}
 
-| | Formula | Range | Neutral value | For a 205 mm flipper | For a 206 mm flipper |
-|---|---|---|---|---|---|
-| Log-odds ($z$) | $\beta_0 + \beta_1 X_1$ | $-\infty$ to $\infty$ | 0 | $-133.2859 + 0.6492 \times 205 = -0.20$ | $-133.2859 + 0.6492 \times 206 = 0.45$ |
-| Odds | $e^z$ | 0 to $\infty$ | 1 | $e^{-0.20} = 0.82$ | $e^{0.45} = 1.57$ |
-| Probability ($p$) | $\frac{\text{odds}}{1 + \text{odds}}$ | 0 to 1 | 0.5 | $\frac{0.82}{1 + 0.82} = 0.45$ | $\frac{1.57}{1 + 1.57} = 0.61$ |
-| Odds ratio | $\frac{\text{odds}(X_1 + 1)}{\text{odds}(X_1)} = e^{\beta_1}$ | 0 to $\infty$ | 1 | $e^{0.6492} = 1.91$ | $e^{0.6492} = 1.91$ |
+At the neutral values of the first three, both species are equally likely, which is the decision boundary. An odds ratio of 1 would mean that flipper length makes no difference.
 
-So, according to the model, a penguin with a 205 mm flipper is 0.82 times as likely to be a Gentoo as an Adélie, a probability of 0.45. With a 206 mm flipper, it is 1.57 times as likely, a probability of 0.61. Dividing the second odds by the first gives the odds ratio: $1.57 / 0.82 = 1.91$. 
+For a penguin with a 205 mm flipper:
 
-Each extra millimetre adds $\beta_1 = 0.65$ to the log-odds, which multiplies the odds by $e^{0.65} \approx 1.91$. 
+$$
+\begin{aligned}
+z &= -133.2859 + 0.6492 \times 205 \\
+  &= -0.20 \\[1ex]
+\text{odds} &= e^{-0.20} \\
+  &= 0.82 \\[1ex]
+p &= \frac{0.82}{1 + 0.82} \\
+  &= 0.45
+\end{aligned}
+$$
 
-The change in probability, though, depends on where you start. From 205 to 206 mm, the probability goes up from 0.45 to 0.61. From 215 to 216 mm, the odds are again multiplied by 1.91, but the probability only goes up from 0.998 to 0.999, because it is already close to 1. 
+The same calculation for a 206 mm flipper, next to the 205 mm one:
 
-#### Fitting
+| | 205 mm flipper | 206 mm flipper |
+|---|---|---|
+| Log-odds ($z$) | −0.20 | 0.45 |
+| Odds | 0.82 | 1.57 |
+| Probability ($p$) | 0.45 | 0.61 |
 
-For linear regression with least squares, a formula gives the coefficients directly. Logistic regression has no such formula, so an iterative solver searches for the coefficients for the probability the model gives to the actual species of the training penguins (**the maximum likelihood**). 
+: {tbl-colwidths="[40,30,30]"}
 
-Maximising the likelihood is equivalent to minimising the **log loss**, also called cross-entropy.
+One extra millimetre adds $\beta_1 = 0.65$ to the log-odds and multiplies the odds by $1.57 / 0.82 = e^{0.65} \approx 1.91$, the odds ratio. That is the same for every millimetre. The change in probability, though, depends on where you start. From 205 to 206 mm, the probability goes up from 0.45 to 0.61. From 215 to 216 mm, the odds are again multiplied by 1.91, but the probability only goes up from 0.998 to 0.999, because it is already close to 1.
 
-By default, `LogisticRegression` also adds an **L2 penalty**, the sum of the squared coefficients, as Ridge regression does. This keeps the coefficients small. Here it makes little difference: without the penalty, $\beta_1$ would be 0.67 instead of 0.65. 
+#### Regularisation
+
+By default, `LogisticRegression` adds an **L2 penalty**, the sum of the squared coefficients, to the log loss. This keeps the coefficients small. Adding a penalty like this is called **regularisation**, and the L2 penalty is the same one that Ridge regression adds to linear regression, as mentioned in the [previous post](../2026-12-09-penguins-linear-regression/index.qmd).
+
+Its strength is set by `alpha`, as in scikit-learn's `Ridge`. The higher `alpha`, the more large coefficients are penalised, which helps to prevent overfitting. The default is `alpha=1`, and `alpha=0` switches the penalty off:
+
+```{python}
+model_no_penalty = LogisticRegression(alpha=0).fit(X_two_train, y_two_train)
+print(f"β1 without penalty = {model_no_penalty.coef_[0][0]:.4f}")
+```
+
+Here the penalty makes little difference: without it, $\beta_1$ would be 0.67 instead of 0.65.
 
 #### Accuracy on the test set
 
-`predict_proba()` performs steps 1 and 2, and returns one column per class, in the order of `model_two_species.classes_` (Adelie, Gentoo). `predict()` performs all three steps. We use it on the test penguins, which the model hasn't seen:
+We use `predict()` on the test penguins, which the model hasn't seen:
 
 ```{python}
 from sklearn.metrics import accuracy_score
@@ -275,9 +329,13 @@ for species, z_k, p_k in zip(model.classes_, z_205, p_205):
     print(f"{species}: z = {z_k:.2f}, p = {p_k:.3f}")
 ```
 
-Chinstrap has the highest score, so it gets the highest probability, 0.495. `predict_proba()` gives the same numbers.
+Chinstrap has the highest score, so it gets the highest probability, 0.495. `predict_proba()` gives the same numbers:
 
-With two classes, softmax gives the same probabilities as the logistic function, so the two-species model is a special case of this one.
+```{python}
+model.predict_proba(pd.DataFrame({feature: [205]})).round(3)
+```
+
+With two classes, softmax of the two scores is the logistic function of their difference, so the two-species model is a special case of this one.
 
 #### Step 3: from probabilities to species
 
@@ -293,7 +351,7 @@ y_pred = model.predict(X_test)
 
 We compare these predictions with the actual species of the test penguins.
 
-### Confusion matrix 
+### Confusion matrix
 
 A **confusion matrix** compares a classification model's predictions with the actual classes. Each row is an actual class and each column a predicted class, so each cell counts how many observations of one class were predicted as another. The cells on the diagonal, from top left to bottom right, are the correct predictions. All other cells are mistakes, and show which classes the model confuses.
 
@@ -313,7 +371,7 @@ ConfusionMatrixDisplay.from_predictions(y_test, y_pred, cmap="Blues")
 plt.show()
 ```
 
-All 31 Gentoos are predicted correctly, but 13 of the 17 Chinstraps are predicted to be Adélies and one Adélie predicted as Chinstrap.
+All 31 Gentoos are predicted correctly, but 13 of the 17 Chinstraps are predicted to be Adélies and one Adélie is predicted as a Chinstrap.
 
 From the point of view of Chinstrap, the 86 test penguins fall into the four groups:
 
@@ -324,11 +382,22 @@ From the point of view of Chinstrap, the 86 test penguins fall into the four gro
 
 ### Accuracy
 
-The **accuracy** is the proportion of all predictions that are correct: the diagonal of the confusion matrix divided by the number of test penguins.
+The **accuracy** is the proportion of all predictions that are correct: the diagonal of the confusion matrix divided by the number of test penguins. Unlike the measures below, it is one number for all species together.
 
-| Measure | Formula | Question it answers | Lowered by | Chinstrap |
-|---|---|---|---|---|
-| **Accuracy** | $\frac{TP + TN}{TP + TN + FP + FN}$ | Of all penguins, what proportion are predicted correctly? | FP and FN | $\frac{4 + 68}{4 + 68 + 1 + 13} = 0.84$ |
+| Measure | Formula | Question it answers | All species |
+|---|---|---|---|
+| **Accuracy** | $\dfrac{\text{correct predictions}}{\text{all predictions}}$ | Of all penguins, what proportion are predicted correctly? | 0.84 |
+
+: {tbl-colwidths="[15,28,43,14]"}
+
+For the test penguins, the diagonal holds 37 Adélies, 4 Chinstraps and 31 Gentoos:
+
+$$
+\begin{aligned}
+\text{Accuracy} &= \frac{37 + 4 + 31}{86} \\
+  &= 0.84
+\end{aligned}
+$$
 
 scikit-learn calculates it with `accuracy_score()`:
 
@@ -338,15 +407,30 @@ print(f"Accuracy: {accuracy_score(y_test, y_pred):.2f}")
 
 An accuracy of 0.84 looks good, but it hides that the model finds only 4 of the 17 Chinstraps.
 
-### Precision, Recall, and F1-score
+### Precision, recall and F1-score
 
-The classification report gives three measures for each species, calculated from that species' TP, FP and FN. The last column works them out for Chinstrap, using the confusion matrix above:
+The classification report gives three measures for each species, calculated from that species' TP, FP and FN. The last column gives the values for Chinstrap:
 
-| Measure | Formula | Question it answers | Lowered by | Chinstrap |
-|---|---|---|---|---|
-| **Precision** | $\frac{TP}{TP + FP}$ | Of the penguins predicted as this species, what proportion actually are this species? | FP | $\frac{4}{4 + 1} = 0.80$ |
-| **Recall** | $\frac{TP}{TP + FN}$ | Of the penguins that actually are this species, what proportion are predicted as this species? | FN | $\frac{4}{4 + 13} = 0.24$ |
-| **F1-score** | $\frac{2 \times TP}{2 \times TP + FP + FN}$ | How good are precision and recall together? A low value of either pulls it down. | FP and FN | $\frac{2 \times 4}{2 \times 4 + 1 + 13} = 0.36$ |
+| Measure | Formula | Question it answers | Chinstrap |
+|---|---|---|---|
+| **Precision** | $\dfrac{TP}{TP + FP}$ | Of the penguins predicted as this species, what proportion actually are this species? | 0.80 |
+| **Recall** | $\dfrac{TP}{TP + FN}$ | Of the penguins that actually are this species, what proportion are predicted as this species? | 0.24 |
+| **F1-score** | $\dfrac{2 \times TP}{2 \times TP + FP + FN}$ | How good are precision and recall together? A low value of either pulls it down. | 0.36 |
+
+: {tbl-colwidths="[15,28,43,14]"}
+
+Worked out with the confusion matrix above:
+
+$$
+\begin{aligned}
+\text{Precision} &= \frac{4}{4 + 1} \\
+  &= 0.80 \\[1ex]
+\text{Recall} &= \frac{4}{4 + 13} \\
+  &= 0.24 \\[1ex]
+\text{F1-score} &= \frac{2 \times 4}{2 \times 4 + 1 + 13} \\
+  &= 0.36
+\end{aligned}
+$$
 
 ```{python}
 from sklearn.metrics import classification_report
@@ -358,13 +442,13 @@ The Chinstrap recall is 0.24: the model finds only 4 of the 17 Chinstraps.
 
 The precision of 0.80 looks better, but it is based on only 5 penguins predicted to be Chinstraps, 4 of them correctly.
 
-### Probability plot
+## Majority-class bias
+
+When there is a class imbalance, a model may develop a **majority-class bias**, favouring the most common class at the expense of others.
 
 The probability of each species for every flipper length shows where the model predicts each species:
 
 ```{python}
-import pandas as pd
-
 grid = pd.DataFrame({feature: lengths})
 probabilities = model.predict_proba(grid)
 
@@ -376,11 +460,7 @@ ax.legend()
 plt.show()
 ```
 
-The Chinstrap probability never gets much above 0.5. It is only the highest between about 201 and 206 mm, so that is the only range where the model predicts Chinstrap.
-
-## Majority-class bias
-
-When there is a class imbalance a model may develop a **majority-class bias**, favouring the most common class at the expense of others.
+The Chinstrap probability never gets much above 0.5. It is only the highest between about 200 and 206 mm, so that is the only range where the model predicts Chinstrap.
 
 That is what happens with the Chinstraps. Their flippers overlap with Adélie flippers, and there are more than twice as many Adélies. For most flipper lengths where both species occur, a penguin is therefore more likely to be an Adélie, and the model predicts Adélie.
 
@@ -393,9 +473,18 @@ One way to counter the bias is to give the rarer species more weight when fittin
 ```{python}
 model_balanced = LogisticRegression(class_weight="balanced").fit(X_train, y_train)
 y_pred_balanced = model_balanced.predict(X_test)
+```
 
+The confusion matrix for the test penguins:
+
+```{python}
 ConfusionMatrixDisplay.from_predictions(y_test, y_pred_balanced, cmap="Blues")
 plt.show()
+```
+
+And the classification report:
+
+```{python}
 print(classification_report(y_test, y_pred_balanced))
 ```
 
@@ -403,10 +492,87 @@ The model now finds 11 of the 17 Chinstraps instead of 4, so the Chinstrap recal
 
 So the weights change which way the mistakes go, not how well flipper length separates Adélies from Chinstraps.
 
-Other options for dealing with majority-class bias are **oversampling** (adding copies of Chinstraps to the training set) or generating synthetic data points with methods like **SMOTE** (Synthetic Minority Over-sampling Technique). 
+Other options for dealing with majority-class bias are **oversampling** (adding copies of Chinstraps to the training set) or generating synthetic data points with methods like **SMOTE** (Synthetic Minority Over-sampling Technique).
 
-## Next: more features
+## Choosing a threshold: ROC curve and AUC
 
-Flipper length separates the Gentoos from the other two species, but not the Chinstraps from the Adélies. For that, we need other measurements. 
+So far, every prediction has come from `predict()`, which picks the species with the highest probability. In practice, some mistakes are often worse than others, and you want to decide for yourself where the model draws the line. For example, for someone who wants to study Chinstraps and uses the model to select penguins to check by eye, finding most of the Chinstraps matters more than checking a few Adélies for nothing.
+
+`predict_proba()` makes this possible. Instead of taking the highest probability, you predict Chinstrap whenever the probability of Chinstrap is above a **threshold** you choose. A lower threshold finds more Chinstraps, but also predicts more penguins of other species as Chinstraps.
+
+A **ROC curve** (receiver operating characteristic curve) shows this trade-off for every possible threshold [@wiki-roc]. It works with two classes, so we look at Chinstrap against the other two species, as we did for precision and recall. Each threshold gives one point on the curve:
+
+- On the y-axis, the **true positive rate**: the proportion of Chinstraps that are found, $\frac{TP}{TP + FN}$. This is the same as recall.
+- On the x-axis, the **false positive rate**: the proportion of other penguins that are predicted as Chinstrap, $\frac{FP}{FP + TN}$.
+
+The curve tells you how many false positives it costs to find a given proportion of Chinstraps. That lets you choose a threshold that fits what you need the model for.
+
+The **AUC** (area under the curve) is the probability that the model gives a randomly chosen Chinstrap a higher probability of Chinstrap than a randomly chosen other penguin. An AUC of 1 means that every Chinstrap is ranked above every other penguin, and an AUC of 0.5 is no better than guessing.
+
+Because the AUC doesn't depend on a threshold, it is useful for comparing models before you choose one. For example, you could compare a model that only uses flipper length with one that also uses bill length. The model with the higher AUC is better at separating Chinstraps from the other penguins overall.
+
+We take the probability of Chinstrap from the model with class weights, and calculate the AUC with `roc_auc_score()`:
+
+```{python}
+from sklearn.metrics import RocCurveDisplay, roc_auc_score
+
+is_chinstrap = y_test == "Chinstrap"
+chinstrap = list(model_balanced.classes_).index("Chinstrap")
+p_chinstrap = model_balanced.predict_proba(X_test)[:, chinstrap]
+
+print(f"AUC: {roc_auc_score(is_chinstrap, p_chinstrap):.2f}")
+```
+
+Each point on a ROC curve is one threshold. `roc_curve()` gives the false positive rate, true positive rate and threshold of every point. We use it to find the first point where every Chinstrap is found, the highest threshold that still selects all of them:
+
+```{python}
+from sklearn.metrics import roc_curve
+
+fpr, tpr, thresholds = roc_curve(is_chinstrap, p_chinstrap)
+all_found = np.argmax(tpr == 1)  
+threshold_all = thresholds[all_found]
+
+print(f"Threshold where all Chinstraps are found: {threshold_all:.2f}")
+print(f"False positive rate: {fpr[all_found]:.2f}")
+```
+
+`RocCurveDisplay` plots the curve. The dotted lines mark the false positive rate of `predict()` (left) and of the threshold where every Chinstrap is found (right):
+
+```{python}
+fig, ax = plt.subplots()
+RocCurveDisplay.from_predictions(
+    is_chinstrap, p_chinstrap, name="Chinstrap vs other species", ax=ax,
+    curve_kwargs={"color": "purple"},
+    plot_chance_level=True, chance_level_kw={"color": "grey"},
+)
+
+fpr_predict = (y_pred_balanced[~is_chinstrap] == "Chinstrap").mean()
+for x in [fpr_predict, fpr[all_found]]:
+    ax.axvline(x, color="grey", linestyle=":")
+plt.show()
+```
+
+The grey diagonal is what guessing would give. The further a curve bends towards the top left corner, the better the model separates Chinstraps from the other species. With an AUC of 0.87, flipper length separates them reasonably well, but far from perfectly.
+
+The left dotted line marks the predictions of `predict()`, which picks the species with the highest probability. Where it crosses the curve, the true positive rate is 0.65 and the false positive rate is 0.09.
+
+Someone who wants to find every Chinstrap can follow the curve up to the right dotted line, where the true positive rate reaches 1. There, the false positive rate is 0.41, so about 4 in 10 other penguins are selected as well.
+
+Which penguins a threshold of 0.33 selects:
+
+```{python}
+y_test[p_chinstrap >= threshold_all].value_counts()
+```
+
+To find all 17 Chinstraps, but you would have to check 45 penguins by eye: the 17 Chinstraps, 27 of the 38 Adélies and 1 Gentoo. 
+
+Finding at least 80% of the Chinstraps takes a higher threshold:
+
+```{python}
+at_least_80 = np.argmax(tpr >= 0.8)  # first point where at least 80% of Chinstraps are found
+y_test[p_chinstrap >= thresholds[at_least_80]].value_counts()
+```
+
+This finds 14 of the 17 Chinstraps, and you would check 22 penguins that are not Chinstraps instead of 28.
 
 ## References
