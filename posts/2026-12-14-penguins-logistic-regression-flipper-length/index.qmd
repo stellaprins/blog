@@ -12,7 +12,7 @@ resources:
 format:
   html: default
   ipynb:
-    output-file: draft-penguins-logistic-regression-flipper-length.ipynb
+    output-file: 2026-12-14-penguins-logistic-regression-flipper-length.ipynb
     execute:
       enabled: false  # readers run the notebook themselves
 ---
@@ -25,14 +25,14 @@ We start with two species, Adélie and Gentoo, to see how logistic regression wo
 
 ## Run the code yourself
 
-This post is also available as a [Jupyter notebook](draft-penguins-logistic-regression-flipper-length.ipynb){download="draft-penguins-logistic-regression-flipper-length.ipynb"}.
+This post is also available as a [Jupyter notebook](2026-12-14-penguins-logistic-regression-flipper-length.ipynb){download="2026-12-14-penguins-logistic-regression-flipper-length.ipynb"}.
 
 To run it, also download [`pyproject.toml`](pyproject.toml){download="pyproject.toml"}, which lists the packages the notebook needs, and save both files in a folder of their own.
 
 Open a terminal in that folder and start the notebook with [uv](https://docs.astral.sh/uv/):
 
 ```bash
-uv run jupyter lab draft-penguins-logistic-regression-flipper-length.ipynb
+uv run jupyter lab 2026-12-14-penguins-logistic-regression-flipper-length.ipynb
 ```
 
 The first time, `uv run` creates an environment in the folder and installs the packages from `pyproject.toml`. After that, the same command opens the notebook straight away.
