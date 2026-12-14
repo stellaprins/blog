@@ -475,6 +475,21 @@ model_balanced = LogisticRegression(class_weight="balanced").fit(X_train, y_trai
 y_pred_balanced = model_balanced.predict(X_test)
 ```
 
+The same probability plot as before, now for the model with class weights:
+
+```{python}
+probabilities_balanced = model_balanced.predict_proba(grid)
+
+fig, ax = plt.subplots()
+for i, species in enumerate(model_balanced.classes_):
+    ax.plot(lengths, probabilities_balanced[:, i], color=colours[species], label=species)
+ax.set(xlabel=label, ylabel="Probability")
+ax.legend()
+plt.show()
+```
+
+The Chinstrap probability now goes up to 0.70, and it is the highest between about 193 and 208 mm instead of 200 and 206 mm. So the model predicts Chinstrap for a much wider range of flipper lengths.
+
 The confusion matrix for the test penguins:
 
 ```{python}
@@ -564,7 +579,7 @@ Which penguins a threshold of 0.33 selects:
 y_test[p_chinstrap >= threshold_all].value_counts()
 ```
 
-To find all 17 Chinstraps, but you would have to check 45 penguins by eye: the 17 Chinstraps, 27 of the 38 Adélies and 1 Gentoo. 
+This finds all 17 Chinstraps, but you would have to check 45 penguins by eye: the 17 Chinstraps, 27 of the 38 Adélies and 1 Gentoo.
 
 Finding at least 80% of the Chinstraps takes a higher threshold:
 
@@ -574,5 +589,11 @@ y_test[p_chinstrap >= thresholds[at_least_80]].value_counts()
 ```
 
 This finds 14 of the 17 Chinstraps, and you would check 22 penguins that are not Chinstraps instead of 28.
+
+## Next: more features
+
+Flipper length separates Gentoos from the other two species well, but it cannot really tell Adélies and Chinstraps apart. Their flipper lengths overlap too much. 
+
+To do better, the model needs information that differs between Adélies and Chinstraps. In the next post, I will add more features to the model and see whether that helps.
 
 ## References
