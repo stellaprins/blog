@@ -386,7 +386,7 @@ The **accuracy** is the proportion of all predictions that are correct: the diag
 
 | Measure | Formula | Question it answers | All species |
 |---|---|---|---|
-| **Accuracy** | $\dfrac{\text{correct predictions}}{\text{all predictions}}$ | Of all penguins, what proportion are predicted correctly? | 0.84 |
+| **Accuracy** | $\dfrac{TP + TN}{TP + TN + FP + FN}$ | Of all penguins, what proportion are predicted correctly? | 0.84 |
 
 : {tbl-colwidths="[15,28,43,14]"}
 
