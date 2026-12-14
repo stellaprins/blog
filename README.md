@@ -31,9 +31,3 @@ Publishing uses `_freeze/`, and `uv.lock` records the exact package versions so 
 Pushing `main` doesn't update the site. Use `-Publish` above, or `quarto publish gh-pages`, which renders the whole site from `_freeze/` and pushes it to `gh-pages`.
 
 If cells run while publishing (`Cell 1/14...`), a post has no `_freeze/` output yet: build that post first.
-
-## Troubleshooting
-
-- `No module named 'nbformat'`: a post is running with the wrong Python. Build it with `build-blog-post.ps1`.
-- `Unable to start Jupyter kernel`: the first import after installing can take about a minute on Windows. Run it again.
-- A package imports but is empty (e.g. `pandas has no attribute 'read_csv'`): run `uv sync --reinstall-package <package>` in the post's folder.
