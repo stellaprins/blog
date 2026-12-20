@@ -252,11 +252,9 @@ window.Quarto = {
    
   <ul>
   <li><a href="#run-the-code-yourself" id="toc-run-the-code-yourself" class="nav-link active" data-scroll-target="#run-the-code-yourself">Run the code yourself</a></li>
-  <li><a href="#the-data" id="toc-the-data" class="nav-link" data-scroll-target="#the-data">The data</a>
-  <ul class="collapse">
-  <li><a href="#flipper-length-per-species" id="toc-flipper-length-per-species" class="nav-link" data-scroll-target="#flipper-length-per-species">Flipper length per species</a></li>
-  </ul></li>
+  <li><a href="#the-data" id="toc-the-data" class="nav-link" data-scroll-target="#the-data">The data</a></li>
   <li><a href="#training-and-test-sets" id="toc-training-and-test-sets" class="nav-link" data-scroll-target="#training-and-test-sets">Training and test sets</a></li>
+  <li><a href="#flipper-length-per-species" id="toc-flipper-length-per-species" class="nav-link" data-scroll-target="#flipper-length-per-species">Flipper length per species</a></li>
   <li><a href="#the-logistic-regression-model" id="toc-the-logistic-regression-model" class="nav-link" data-scroll-target="#the-logistic-regression-model">The logistic regression model</a>
   <ul class="collapse">
   <li><a href="#two-species-adélie-and-gentoo" id="toc-two-species-adélie-and-gentoo" class="nav-link" data-scroll-target="#two-species-adélie-and-gentoo">Two species: Adélie and Gentoo</a></li>
@@ -303,7 +301,7 @@ window.Quarto = {
 <section id="the-data" class="level2">
 <h2 class="anchored" data-anchor-id="the-data">The data</h2>
 <p>We load the dataset, select our feature and target, drop the rows with missing values and look at how many penguins we have of each species.</p>
-<div id="a86a894d" class="cell" data-execution_count="1">
+<div id="d65c79b2" class="cell" data-execution_count="1">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> palmerpenguins <span class="im">import</span> load_penguins</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>penguins <span class="op">=</span> load_penguins()</span>
@@ -315,7 +313,7 @@ window.Quarto = {
 <span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> penguins_subset[target]</span>
 <span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>y.value_counts()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-display" data-execution_count="1">
+<div class="cell-output cell-output-display" data-execution_count="63">
 <pre><code>species
 Adelie       151
 Gentoo       123
@@ -324,45 +322,47 @@ Name: count, dtype: int64</code></pre>
 </div>
 </div>
 <p>With 151 Adélies, 123 Gentoos and 68 Chinstraps, the classes are imbalanced. We will come back to this later.</p>
-<section id="flipper-length-per-species" class="level3">
-<h3 class="anchored" data-anchor-id="flipper-length-per-species">Flipper length per species</h3>
-<p>Now we use <a href="https://seaborn.pydata.org/">seaborn</a> to plot the flipper lengths per species. The data points are jittered so they are not all plotted on top of each other.</p>
-<div id="79d35c40" class="cell" data-execution_count="2">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> seaborn <span class="im">as</span> sns</span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>colours <span class="op">=</span> {<span class="st">"Adelie"</span>: <span class="st">"darkorange"</span>, <span class="st">"Chinstrap"</span>: <span class="st">"purple"</span>, <span class="st">"Gentoo"</span>: <span class="st">"teal"</span>}</span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>label <span class="op">=</span> <span class="st">"Flipper length (mm)"</span></span>
-<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> sns.stripplot(</span>
-<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>    penguins_subset, x<span class="op">=</span>target, y<span class="op">=</span>feature,</span>
-<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>    hue<span class="op">=</span>target, palette<span class="op">=</span>colours, alpha<span class="op">=</span><span class="fl">0.5</span></span>
-<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(label)</span>
-<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="training-and-test-sets" class="level2">
+<h2 class="anchored" data-anchor-id="training-and-test-sets">Training and test sets</h2>
+<p>We want to know how well the model works on penguins it hasn’t seen, so we keep a test set apart, as in the previous post. We split the data before looking at it more closely, so that what we see of the test penguins can’t influence how we build the model.</p>
+<p>Because the classes are imbalanced, we use <code>stratify=y</code>. This keeps the proportion of each species the same in both sets, so the test set doesn’t end up with very few Chinstraps by chance.</p>
+<div id="29f179a5" class="cell" data-execution_count="2">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.model_selection <span class="im">import</span> train_test_split</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>X_train, X_test, y_train, y_test <span class="op">=</span> train_test_split(</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    X, y, random_state<span class="op">=</span><span class="dv">0</span>, stratify<span class="op">=</span>y</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="flipper-length-per-species" class="level2">
+<h2 class="anchored" data-anchor-id="flipper-length-per-species">Flipper length per species</h2>
+<p>Now we use <a href="https://seaborn.pydata.org/">seaborn</a> to plot the flipper lengths per species of the training penguins. The data points are jittered so they are not all plotted on top of each other.</p>
+<div id="75697118" class="cell" data-execution_count="3">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> seaborn <span class="im">as</span> sns</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>colours <span class="op">=</span> {<span class="st">"Adelie"</span>: <span class="st">"darkorange"</span>, <span class="st">"Chinstrap"</span>: <span class="st">"purple"</span>, <span class="st">"Gentoo"</span>: <span class="st">"teal"</span>}</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>label <span class="op">=</span> <span class="st">"Flipper length (mm)"</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>train <span class="op">=</span> X_train.assign(species<span class="op">=</span>y_train)</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> sns.stripplot(</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>    train, x<span class="op">=</span>target, y<span class="op">=</span>feature,</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>    hue<span class="op">=</span>target, palette<span class="op">=</span>colours, alpha<span class="op">=</span><span class="fl">0.5</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(label)</span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-display">
 <div>
 <figure class="figure">
-<p><img src="index_files/figure-html/cell-3-output-1.png" width="594" height="431" class="figure-img"></p>
+<p><img src="index_files/figure-html/cell-4-output-1.png" width="594" height="431" class="figure-img"></p>
 </figure>
 </div>
 </div>
 </div>
 <p>Gentoos have clearly longer flippers than the other two species, and Adélie and Chinstrap flippers overlap a lot.</p>
-</section>
-</section>
-<section id="training-and-test-sets" class="level2">
-<h2 class="anchored" data-anchor-id="training-and-test-sets">Training and test sets</h2>
-<p>We want to know how well the model works on penguins it hasn’t seen, so we keep a test set apart, as in the previous post.</p>
-<p>Because the classes are imbalanced, we use <code>stratify=y</code>. This keeps the proportion of each species the same in both sets, so the test set doesn’t end up with very few Chinstraps by chance.</p>
-<div id="37875a06" class="cell" data-execution_count="3">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.model_selection <span class="im">import</span> train_test_split</span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>X_train, X_test, y_train, y_test <span class="op">=</span> train_test_split(</span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    X, y, random_state<span class="op">=</span><span class="dv">0</span>, stratify<span class="op">=</span>y</span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
 </section>
 <section id="the-logistic-regression-model" class="level2">
 <h2 class="anchored" data-anchor-id="the-logistic-regression-model">The logistic regression model</h2>
@@ -377,7 +377,7 @@ Name: count, dtype: int64</code></pre>
 <section id="two-species-adélie-and-gentoo" class="level3">
 <h3 class="anchored" data-anchor-id="two-species-adélie-and-gentoo">Two species: Adélie and Gentoo</h3>
 <p>To illustrate the three steps, we start with two species, Adélie and Gentoo. We take them from the training and test sets we already have:</p>
-<div id="371133f2" class="cell" data-execution_count="4">
+<div id="d810245d" class="cell" data-execution_count="4">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>in_train <span class="op">=</span> y_train.isin([<span class="st">"Adelie"</span>, <span class="st">"Gentoo"</span>])</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>in_test <span class="op">=</span> y_test.isin([<span class="st">"Adelie"</span>, <span class="st">"Gentoo"</span>])</span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -388,7 +388,7 @@ Name: count, dtype: int64</code></pre>
 <h4 class="anchored" data-anchor-id="how-fitting-finds-the-coefficients">How fitting finds the coefficients</h4>
 <p>For linear regression with least squares, a formula gives the coefficients directly. Logistic regression has no such formula. Instead, a solver starts with some coefficients and calculates, for each training penguin, the probability the model gives to its actual species. It then adjusts the coefficients to make those probabilities higher, and repeats this until they stop improving. This is called <strong>maximum likelihood</strong>, and it is the same as minimising the <strong>log loss</strong>, also called cross-entropy.</p>
 <p>By default, <code>fit()</code> also keeps the coefficients small with a penalty. More on that below.</p>
-<div id="afb94034" class="cell" data-execution_count="5">
+<div id="8d320adc" class="cell" data-execution_count="5">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.linear_model <span class="im">import</span> LogisticRegression</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>model_two_species <span class="op">=</span> LogisticRegression().fit(X_two_train, y_two_train)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -401,7 +401,7 @@ Name: count, dtype: int64</code></pre>
 <p>As in <a href="../../posts/2026-12-09-penguins-linear-regression/index.html#the-linear-regression-model">linear regression</a>, <span class="math inline">\(z\)</span> is the intercept <span class="math inline">\(\beta_0\)</span> plus the weighted sum of the features <span class="math inline">\(X_1, \dots, X_n\)</span>:</p>
 <p><span class="math display">\[z = \beta_0 + \beta_1 X_1 + \dots + \beta_n X_n\]</span></p>
 <p>With flipper length as the only feature, <span class="math inline">\(z = \beta_0 + \beta_1 X_1\)</span>. After fitting, scikit-learn stores <span class="math inline">\(\beta_0\)</span> in <code>intercept_</code> and <span class="math inline">\(\beta_1\)</span> in <code>coef_</code>:</p>
-<div id="f44ea2ef" class="cell" data-execution_count="6">
+<div id="88d31685" class="cell" data-execution_count="6">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>b0 <span class="op">=</span> model_two_species.intercept_[<span class="dv">0</span>]</span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>b1 <span class="op">=</span> model_two_species.coef_[<span class="dv">0</span>][<span class="dv">0</span>]</span>
 <span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"β0 = </span><span class="sc">{</span>b0<span class="sc">:.4f}</span><span class="ss">, β1 = </span><span class="sc">{</span>b1<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -419,7 +419,7 @@ Name: count, dtype: int64</code></pre>
 <p><span class="math display">\[p = P(y=1 \mid X) = \frac{1}{1 + e^{-z}}\]</span></p>
 <p><span class="math inline">\(p\)</span> is below 0.5 when <span class="math inline">\(z\)</span> is negative, exactly 0.5 when <span class="math inline">\(z = 0\)</span>, and above 0.5 when <span class="math inline">\(z\)</span> is positive. For the 200 mm flipper, <span class="math inline">\(z = -3.45\)</span> gives <span class="math inline">\(p = 0.03\)</span>. For the 210 mm flipper, <span class="math inline">\(z = 3.04\)</span> gives <span class="math inline">\(p = 0.95\)</span>.</p>
 <p><code>predict_proba()</code> does steps 1 and 2 for us. It returns one column per species, in the order of <code>classes_</code>:</p>
-<div id="35f0ac86" class="cell" data-execution_count="7">
+<div id="7787b32b" class="cell" data-execution_count="7">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>flippers <span class="op">=</span> pd.DataFrame({feature: [<span class="dv">200</span>, <span class="dv">210</span>]})</span>
@@ -427,7 +427,7 @@ Name: count, dtype: int64</code></pre>
 <span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>    model_two_species.predict_proba(flippers),</span>
 <span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>    columns<span class="op">=</span>model_two_species.classes_, index<span class="op">=</span>[<span class="dv">200</span>, <span class="dv">210</span>],</span>
 <span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>).<span class="bu">round</span>(<span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-display" data-execution_count="7">
+<div class="cell-output cell-output-display" data-execution_count="69">
 <div>
 
 
@@ -461,7 +461,7 @@ Name: count, dtype: int64</code></pre>
 <section id="step-3-from-probability-to-species" class="level4">
 <h4 class="anchored" data-anchor-id="step-3-from-probability-to-species">Step 3: from probability to species</h4>
 <p>With two classes, the model predicts Gentoo when <span class="math inline">\(p &gt; 0.5\)</span>. That is when <span class="math inline">\(z &gt; 0\)</span>, so the <strong>decision boundary</strong> is the flipper length where <span class="math inline">\(z = 0\)</span>. Solving <span class="math inline">\(\beta_0 + \beta_1 X_1 = 0\)</span> gives <span class="math inline">\(X_1 = -\beta_0 / \beta_1\)</span>:</p>
-<div id="b10d86c8" class="cell" data-execution_count="8">
+<div id="11dfe749" class="cell" data-execution_count="8">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>boundary <span class="op">=</span> <span class="op">-</span>b0 <span class="op">/</span> b1</span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Decision boundary: </span><span class="sc">{</span>boundary<span class="sc">:.1f}</span><span class="ss"> mm"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
@@ -470,7 +470,7 @@ Name: count, dtype: int64</code></pre>
 </div>
 <p>Penguins with flippers longer than 205.3 mm are predicted to be Gentoos.</p>
 <p><code>predict()</code> does all three steps:</p>
-<div id="e681bf4b" class="cell" data-execution_count="9">
+<div id="2c2dc798" class="cell" data-execution_count="9">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> length, species <span class="kw">in</span> <span class="bu">zip</span>([<span class="dv">200</span>, <span class="dv">210</span>], model_two_species.predict(flippers)):</span>
 <span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>length<span class="sc">}</span><span class="ss"> mm: </span><span class="sc">{</span>species<span class="sc">}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
@@ -480,7 +480,7 @@ Name: count, dtype: int64</code></pre>
 </div>
 <p>The 200 mm penguin is predicted to be an Adélie, and the 210 mm penguin a Gentoo.</p>
 <p>The plot shows the three steps together. The S-shaped curve is <span class="math inline">\(p\)</span> for every flipper length, and the dashed line is the decision boundary, where the curve crosses 0.5. The points are the training penguins, plotted at 0 (Adélie) or 1 (Gentoo).</p>
-<div id="f1927274" class="cell" data-execution_count="10">
+<div id="45c23484" class="cell" data-execution_count="10">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>lengths <span class="op">=</span> np.linspace(<span class="dv">170</span>, <span class="dv">235</span>, <span class="dv">200</span>)</span>
 <span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>z <span class="op">=</span> b0 <span class="op">+</span> b1 <span class="op">*</span> lengths               <span class="co"># step 1</span></span>
 <span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>p_gentoo <span class="op">=</span> <span class="dv">1</span> <span class="op">/</span> (<span class="dv">1</span> <span class="op">+</span> np.exp(<span class="op">-</span>z))     <span class="co"># step 2</span></span>
@@ -606,7 +606,7 @@ p &amp;= \frac{0.82}{1 + 0.82} \\
 <h4 class="anchored" data-anchor-id="regularisation">Regularisation</h4>
 <p>By default, <code>LogisticRegression</code> adds an <strong>L2 penalty</strong>, the sum of the squared coefficients, to the log loss. This keeps the coefficients small. Adding a penalty like this is called <strong>regularisation</strong>, and the L2 penalty is the same one that Ridge regression adds to linear regression, as mentioned in the <a href="../../posts/2026-12-09-penguins-linear-regression/index.html">previous post</a>.</p>
 <p>Its strength is set by <code>alpha</code>, as in scikit-learn’s <code>Ridge</code>. The higher <code>alpha</code>, the more large coefficients are penalised, which helps to prevent overfitting. The default is <code>alpha=1</code>, and <code>alpha=0</code> switches the penalty off:</p>
-<div id="a8674860" class="cell" data-execution_count="11">
+<div id="3fbe2777" class="cell" data-execution_count="11">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>model_no_penalty <span class="op">=</span> LogisticRegression(alpha<span class="op">=</span><span class="dv">0</span>).fit(X_two_train, y_two_train)</span>
 <span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"β1 without penalty = </span><span class="sc">{</span>model_no_penalty<span class="sc">.</span>coef_[<span class="dv">0</span>][<span class="dv">0</span>]<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
@@ -618,7 +618,7 @@ p &amp;= \frac{0.82}{1 + 0.82} \\
 <section id="accuracy-on-the-test-set" class="level4">
 <h4 class="anchored" data-anchor-id="accuracy-on-the-test-set">Accuracy on the test set</h4>
 <p>We use <code>predict()</code> on the test penguins, which the model hasn’t seen:</p>
-<div id="5f22d36b" class="cell" data-execution_count="12">
+<div id="0bbbeff2" class="cell" data-execution_count="12">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.metrics <span class="im">import</span> accuracy_score</span>
 <span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>y_two_pred <span class="op">=</span> model_two_species.predict(X_two_test)</span>
@@ -635,7 +635,7 @@ Test accuracy: 1.000</code></pre>
 <section id="all-three-species" class="level3">
 <h3 class="anchored" data-anchor-id="all-three-species">All three species</h3>
 <p>Now we add the Chinstraps back and fit the model to all training penguins:</p>
-<div id="0610707b" class="cell" data-execution_count="13">
+<div id="6259a11f" class="cell" data-execution_count="13">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> LogisticRegression().fit(X_train, y_train)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>With more than two classes, scikit-learn automatically uses the softmax function <span class="citation" data-cites="sklearn-logistic"><a href="#ref-sklearn-logistic" role="doc-biblioref">[6]</a></span>.</p>
@@ -644,7 +644,7 @@ Test accuracy: 1.000</code></pre>
 <p>The model calculates a score <span class="math inline">\(z_k\)</span> for each species <span class="math inline">\(k\)</span>, each with its own intercept and coefficient:</p>
 <p><span class="math display">\[z_k = \beta_{0,k} + \beta_{1,k} X_1\]</span></p>
 <p><code>intercept_</code> and <code>coef_</code> now have one row per species, in the order of <code>classes_</code>:</p>
-<div id="c0ba1883" class="cell" data-execution_count="14">
+<div id="5b7653f5" class="cell" data-execution_count="14">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> species, b0_k, b1_k <span class="kw">in</span> <span class="bu">zip</span>(model.classes_, model.intercept_, model.coef_[:, <span class="dv">0</span>]):</span>
 <span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>species<span class="sc">}</span><span class="ss">: β0 = </span><span class="sc">{</span>b0_k<span class="sc">:.2f}</span><span class="ss">, β1 = </span><span class="sc">{</span>b1_k<span class="sc">:.2f}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
@@ -660,7 +660,7 @@ Gentoo: β0 = -80.48, β1 = 0.39</code></pre>
 <p>The <strong>softmax function</strong> turns the three scores into probabilities in two steps. First, it takes <span class="math inline">\(e^{z_k}\)</span> of each score, as we did to get the odds in the two-species model. This makes every score positive, and a higher score still gives a larger number. Then it divides each of these numbers by their total, so that the three probabilities add up to 1.</p>
 <p><span class="math display">\[P(y=k \mid X) = \frac{e^{z_k}}{\sum_j e^{z_j}}\]</span></p>
 <p>The species with the highest score gets the highest probability. For a 205 mm flipper:</p>
-<div id="3ac71921" class="cell" data-execution_count="15">
+<div id="0bb4867d" class="cell" data-execution_count="15">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>z_205 <span class="op">=</span> model.intercept_ <span class="op">+</span> model.coef_[:, <span class="dv">0</span>] <span class="op">*</span> <span class="dv">205</span>        <span class="co"># step 1</span></span>
 <span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>p_205 <span class="op">=</span> np.exp(z_205) <span class="op">/</span> np.exp(z_205).<span class="bu">sum</span>()               <span class="co"># step 2</span></span>
 <span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> species, z_k, p_k <span class="kw">in</span> <span class="bu">zip</span>(model.classes_, z_205, p_205):</span>
@@ -672,9 +672,9 @@ Gentoo: z = -0.32, p = 0.228</code></pre>
 </div>
 </div>
 <p>Chinstrap has the highest score, so it gets the highest probability, 0.495. <code>predict_proba()</code> gives the same numbers:</p>
-<div id="d2f54ba9" class="cell" data-execution_count="16">
+<div id="454240df" class="cell" data-execution_count="16">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>model.predict_proba(pd.DataFrame({feature: [<span class="dv">205</span>]})).<span class="bu">round</span>(<span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-display" data-execution_count="16">
+<div class="cell-output cell-output-display" data-execution_count="78">
 <pre><code>array([[0.277, 0.495, 0.228]])</code></pre>
 </div>
 </div>
@@ -684,7 +684,7 @@ Gentoo: z = -0.32, p = 0.228</code></pre>
 <h4 class="anchored" data-anchor-id="step-3-from-probabilities-to-species">Step 3: from probabilities to species</h4>
 <p>Chinstrap has the highest probability, so the model predicts that a penguin with a 205 mm flipper is a Chinstrap.</p>
 <p>In practice, <code>predict()</code> performs all three steps at once. We use it to predict the species of the test penguins:</p>
-<div id="67901c62" class="cell" data-execution_count="17">
+<div id="365cdf22" class="cell" data-execution_count="17">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>y_pred <span class="op">=</span> model.predict(X_test)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
@@ -704,7 +704,7 @@ Gentoo: z = -0.32, p = 0.228</code></pre>
 <li><strong>True negatives (TN):</strong> observations of other classes that are not predicted as this class.</li>
 </ul>
 <p>For the test penguins:</p>
-<div id="1ee9cddf" class="cell" data-execution_count="18">
+<div id="8e26dfb2" class="cell" data-execution_count="18">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.metrics <span class="im">import</span> ConfusionMatrixDisplay</span>
 <span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>ConfusionMatrixDisplay.from_predictions(y_test, y_pred, cmap<span class="op">=</span><span class="st">"Blues"</span>)</span>
@@ -761,7 +761,7 @@ Gentoo: z = -0.32, p = 0.228</code></pre>
 \end{aligned}
 \]</span></p>
 <p>scikit-learn calculates it with <code>accuracy_score()</code>:</p>
-<div id="5654544c" class="cell" data-execution_count="19">
+<div id="7a755897" class="cell" data-execution_count="19">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Accuracy: </span><span class="sc">{</span>accuracy_score(y_test, y_pred)<span class="sc">:.2f}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>Accuracy: 0.84</code></pre>
@@ -819,7 +819,7 @@ Gentoo: z = -0.32, p = 0.228</code></pre>
   &amp;= 0.36
 \end{aligned}
 \]</span></p>
-<div id="4b0746b6" class="cell" data-execution_count="20">
+<div id="00e08f36" class="cell" data-execution_count="20">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.metrics <span class="im">import</span> classification_report</span>
 <span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(classification_report(y_test, y_pred))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -844,7 +844,7 @@ weighted avg       0.85      0.84      0.80        86
 <h2 class="anchored" data-anchor-id="majority-class-bias">Majority-class bias</h2>
 <p>When there is a class imbalance, a model may develop a <strong>majority-class bias</strong>, favouring the most common class at the expense of others.</p>
 <p>The probability of each species for every flipper length shows where the model predicts each species:</p>
-<div id="ab1e83f3" class="cell" data-execution_count="21">
+<div id="539095b7" class="cell" data-execution_count="21">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>grid <span class="op">=</span> pd.DataFrame({feature: lengths})</span>
 <span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>probabilities <span class="op">=</span> model.predict_proba(grid)</span>
 <span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -868,12 +868,12 @@ weighted avg       0.85      0.84      0.80        86
 <section id="giving-the-chinstraps-more-weight" class="level3">
 <h3 class="anchored" data-anchor-id="giving-the-chinstraps-more-weight">Giving the Chinstraps more weight</h3>
 <p>One way to counter the bias is to give the rarer species more weight when fitting the model. With <code>class_weight="balanced"</code>, each species gets the same total weight in the fit, however many penguins it has. A misclassified Chinstrap then counts for more than a misclassified Adélie.</p>
-<div id="927588f0" class="cell" data-execution_count="22">
+<div id="db9ee6a7" class="cell" data-execution_count="22">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>model_balanced <span class="op">=</span> LogisticRegression(class_weight<span class="op">=</span><span class="st">"balanced"</span>).fit(X_train, y_train)</span>
 <span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>y_pred_balanced <span class="op">=</span> model_balanced.predict(X_test)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The same probability plot as before, now for the model with class weights:</p>
-<div id="e632b407" class="cell" data-execution_count="23">
+<div id="b5756444" class="cell" data-execution_count="23">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>probabilities_balanced <span class="op">=</span> model_balanced.predict_proba(grid)</span>
 <span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots()</span>
@@ -892,7 +892,7 @@ weighted avg       0.85      0.84      0.80        86
 </div>
 <p>The Chinstrap probability now goes up to 0.70, and it is the highest between about 193 and 208 mm instead of 200 and 206 mm. So the model predicts Chinstrap for a much wider range of flipper lengths.</p>
 <p>The confusion matrix for the test penguins:</p>
-<div id="9854421b" class="cell" data-execution_count="24">
+<div id="28c2265b" class="cell" data-execution_count="24">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>ConfusionMatrixDisplay.from_predictions(y_test, y_pred_balanced, cmap<span class="op">=</span><span class="st">"Blues"</span>)</span>
 <span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-display">
@@ -904,7 +904,7 @@ weighted avg       0.85      0.84      0.80        86
 </div>
 </div>
 <p>And the classification report:</p>
-<div id="285858b3" class="cell" data-execution_count="25">
+<div id="d1105a73" class="cell" data-execution_count="25">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb37"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(classification_report(y_test, y_pred_balanced))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>              precision    recall  f1-score   support
@@ -937,7 +937,7 @@ weighted avg       0.86      0.86      0.86        86
 <p>The <strong>AUC</strong> (area under the curve) is the probability that the model gives a randomly chosen Chinstrap a higher probability of Chinstrap than a randomly chosen other penguin. An AUC of 1 means that every Chinstrap is ranked above every other penguin, and an AUC of 0.5 is no better than guessing.</p>
 <p>Because the AUC doesn’t depend on a threshold, it is useful for comparing models before you choose one. For example, you could compare a model that only uses flipper length with one that also uses bill length. The model with the higher AUC is better at separating Chinstraps from the other penguins overall.</p>
 <p>We take the probability of Chinstrap from the model with class weights, and calculate the AUC with <code>roc_auc_score()</code>:</p>
-<div id="1e62d540" class="cell" data-execution_count="26">
+<div id="44526eb1" class="cell" data-execution_count="26">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.metrics <span class="im">import</span> RocCurveDisplay, roc_auc_score</span>
 <span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a>is_chinstrap <span class="op">=</span> y_test <span class="op">==</span> <span class="st">"Chinstrap"</span></span>
@@ -949,49 +949,81 @@ weighted avg       0.86      0.86      0.86        86
 <pre><code>AUC: 0.87</code></pre>
 </div>
 </div>
-<p>Each point on a ROC curve is one threshold. <code>roc_curve()</code> gives the false positive rate, true positive rate and threshold of every point. We use it to find the first point where every Chinstrap is found, the highest threshold that still selects all of them:</p>
-<div id="a8a582d5" class="cell" data-execution_count="27">
+<p>Each point on a ROC curve is one threshold. <code>roc_curve()</code> gives the false positive rate, true positive rate and threshold of every point. We choose the threshold with the training penguins, not the test penguins. A threshold chosen to find every Chinstrap in the test set finds every test Chinstrap by construction, so the test results would look better than they would for new penguins.</p>
+<p>On the training set, we find the first point where every Chinstrap is found, the highest threshold that still selects all of them:</p>
+<div id="ad49a2d4" class="cell" data-execution_count="27">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb41"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.metrics <span class="im">import</span> roc_curve</span>
 <span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb41-3"><a href="#cb41-3" aria-hidden="true" tabindex="-1"></a>fpr, tpr, thresholds <span class="op">=</span> roc_curve(is_chinstrap, p_chinstrap)</span>
-<span id="cb41-4"><a href="#cb41-4" aria-hidden="true" tabindex="-1"></a>all_found <span class="op">=</span> np.argmax(tpr <span class="op">==</span> <span class="dv">1</span>)  </span>
-<span id="cb41-5"><a href="#cb41-5" aria-hidden="true" tabindex="-1"></a>threshold_all <span class="op">=</span> thresholds[all_found]</span>
-<span id="cb41-6"><a href="#cb41-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb41-7"><a href="#cb41-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Threshold where all Chinstraps are found: </span><span class="sc">{</span>threshold_all<span class="sc">:.2f}</span><span class="ss">"</span>)</span>
-<span id="cb41-8"><a href="#cb41-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"False positive rate: </span><span class="sc">{</span>fpr[all_found]<span class="sc">:.2f}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb41-3"><a href="#cb41-3" aria-hidden="true" tabindex="-1"></a>is_chinstrap_train <span class="op">=</span> y_train <span class="op">==</span> <span class="st">"Chinstrap"</span></span>
+<span id="cb41-4"><a href="#cb41-4" aria-hidden="true" tabindex="-1"></a>p_chinstrap_train <span class="op">=</span> model_balanced.predict_proba(X_train)[:, chinstrap]</span>
+<span id="cb41-5"><a href="#cb41-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb41-6"><a href="#cb41-6" aria-hidden="true" tabindex="-1"></a>fpr_train, tpr_train, thresholds <span class="op">=</span> roc_curve(is_chinstrap_train, p_chinstrap_train)</span>
+<span id="cb41-7"><a href="#cb41-7" aria-hidden="true" tabindex="-1"></a>threshold_all <span class="op">=</span> thresholds[np.argmax(tpr_train <span class="op">==</span> <span class="dv">1</span>)]</span>
+<span id="cb41-8"><a href="#cb41-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb41-9"><a href="#cb41-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Threshold where all training Chinstraps are found: </span><span class="sc">{</span>threshold_all<span class="sc">:.2f}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>Threshold where all Chinstraps are found: 0.33
-False positive rate: 0.41</code></pre>
+<pre><code>Threshold where all training Chinstraps are found: 0.09</code></pre>
 </div>
 </div>
-<p><code>RocCurveDisplay</code> plots the curve. The dotted lines mark the false positive rate of <code>predict()</code> (left) and of the threshold where every Chinstrap is found (right):</p>
-<div id="4322b904" class="cell" data-execution_count="28">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb43"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots()</span>
-<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a>RocCurveDisplay.from_predictions(</span>
-<span id="cb43-3"><a href="#cb43-3" aria-hidden="true" tabindex="-1"></a>    is_chinstrap, p_chinstrap, name<span class="op">=</span><span class="st">"Chinstrap vs other species"</span>, ax<span class="op">=</span>ax,</span>
-<span id="cb43-4"><a href="#cb43-4" aria-hidden="true" tabindex="-1"></a>    curve_kwargs<span class="op">=</span>{<span class="st">"color"</span>: <span class="st">"purple"</span>},</span>
-<span id="cb43-5"><a href="#cb43-5" aria-hidden="true" tabindex="-1"></a>    plot_chance_level<span class="op">=</span><span class="va">True</span>, chance_level_kw<span class="op">=</span>{<span class="st">"color"</span>: <span class="st">"grey"</span>},</span>
-<span id="cb43-6"><a href="#cb43-6" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb43-7"><a href="#cb43-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb43-8"><a href="#cb43-8" aria-hidden="true" tabindex="-1"></a>fpr_predict <span class="op">=</span> (y_pred_balanced[<span class="op">~</span>is_chinstrap] <span class="op">==</span> <span class="st">"Chinstrap"</span>).mean()</span>
-<span id="cb43-9"><a href="#cb43-9" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> x <span class="kw">in</span> [fpr_predict, fpr[all_found]]:</span>
-<span id="cb43-10"><a href="#cb43-10" aria-hidden="true" tabindex="-1"></a>    ax.axvline(x, color<span class="op">=</span><span class="st">"grey"</span>, linestyle<span class="op">=</span><span class="st">":"</span>)</span>
-<span id="cb43-11"><a href="#cb43-11" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Then we use that threshold on the test penguins:</p>
+<div id="7d9c9238" class="cell" data-execution_count="28">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb43"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a>selected <span class="op">=</span> p_chinstrap <span class="op">&gt;=</span> threshold_all</span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a>fpr_all <span class="op">=</span> selected[<span class="op">~</span>is_chinstrap].mean()</span>
+<span id="cb43-3"><a href="#cb43-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb43-4"><a href="#cb43-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Test Chinstraps found: </span><span class="sc">{</span>selected[is_chinstrap]<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">}</span><span class="ss"> of </span><span class="sc">{</span>is_chinstrap<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb43-5"><a href="#cb43-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Test false positive rate: </span><span class="sc">{</span>fpr_all<span class="sc">:.2f}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Test Chinstraps found: 17 of 17
+Test false positive rate: 0.62</code></pre>
+</div>
+</div>
+<p><code>RocCurveDisplay</code> plots the curve for the test penguins. The dotted lines mark the false positive rate of <code>predict()</code> (left) and of the threshold chosen on the training set (right):</p>
+<div id="658e362b" class="cell" data-execution_count="29">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb45"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots()</span>
+<span id="cb45-2"><a href="#cb45-2" aria-hidden="true" tabindex="-1"></a>RocCurveDisplay.from_predictions(</span>
+<span id="cb45-3"><a href="#cb45-3" aria-hidden="true" tabindex="-1"></a>    is_chinstrap, p_chinstrap, name<span class="op">=</span><span class="st">"Chinstrap vs other species"</span>, ax<span class="op">=</span>ax,</span>
+<span id="cb45-4"><a href="#cb45-4" aria-hidden="true" tabindex="-1"></a>    curve_kwargs<span class="op">=</span>{<span class="st">"color"</span>: <span class="st">"purple"</span>},</span>
+<span id="cb45-5"><a href="#cb45-5" aria-hidden="true" tabindex="-1"></a>    plot_chance_level<span class="op">=</span><span class="va">True</span>, chance_level_kw<span class="op">=</span>{<span class="st">"color"</span>: <span class="st">"grey"</span>},</span>
+<span id="cb45-6"><a href="#cb45-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb45-7"><a href="#cb45-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-8"><a href="#cb45-8" aria-hidden="true" tabindex="-1"></a>fpr_predict <span class="op">=</span> (y_pred_balanced[<span class="op">~</span>is_chinstrap] <span class="op">==</span> <span class="st">"Chinstrap"</span>).mean()</span>
+<span id="cb45-9"><a href="#cb45-9" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> x <span class="kw">in</span> [fpr_predict, fpr_all]:</span>
+<span id="cb45-10"><a href="#cb45-10" aria-hidden="true" tabindex="-1"></a>    ax.axvline(x, color<span class="op">=</span><span class="st">"grey"</span>, linestyle<span class="op">=</span><span class="st">":"</span>)</span>
+<span id="cb45-11"><a href="#cb45-11" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-display">
 <div>
 <figure class="figure">
-<p><img src="index_files/figure-html/cell-29-output-1.png" width="446" height="432" class="figure-img"></p>
+<p><img src="index_files/figure-html/cell-30-output-1.png" width="446" height="432" class="figure-img"></p>
 </figure>
 </div>
 </div>
 </div>
 <p>The grey diagonal is what guessing would give. The further a curve bends towards the top left corner, the better the model separates Chinstraps from the other species. With an AUC of 0.87, flipper length separates them reasonably well, but far from perfectly.</p>
 <p>The left dotted line marks the predictions of <code>predict()</code>, which picks the species with the highest probability. Where it crosses the curve, the true positive rate is 0.65 and the false positive rate is 0.09.</p>
-<p>Someone who wants to find every Chinstrap can follow the curve up to the right dotted line, where the true positive rate reaches 1. There, the false positive rate is 0.41, so about 4 in 10 other penguins are selected as well.</p>
-<p>Which penguins a threshold of 0.33 selects:</p>
-<div id="2f97cd6a" class="cell" data-execution_count="29">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb44"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a>y_test[p_chinstrap <span class="op">&gt;=</span> threshold_all].value_counts()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-display" data-execution_count="29">
+<p>The right dotted line marks the threshold of 0.09 that finds every training Chinstrap. On the test set, it finds all 17 Chinstraps, but the false positive rate is 0.62, so about 6 in 10 other penguins are selected as well.</p>
+<p>Which test penguins a threshold of 0.09 selects:</p>
+<div id="120560e1" class="cell" data-execution_count="30">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb46"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a>y_test[selected].value_counts()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display" data-execution_count="92">
+<pre><code>species
+Adelie       38
+Chinstrap    17
+Gentoo        5
+Name: count, dtype: int64</code></pre>
+</div>
+</div>
+<p>You would have to check 60 penguins by eye: the 17 Chinstraps, all 38 Adélies and 5 of the 31 Gentoos.</p>
+<p>Finding at least 80% of the training Chinstraps takes a higher threshold:</p>
+<div id="47539e9a" class="cell" data-execution_count="31">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb48"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a><span class="co"># first point where at least 80% of training Chinstraps are found</span></span>
+<span id="cb48-2"><a href="#cb48-2" aria-hidden="true" tabindex="-1"></a>threshold_80 <span class="op">=</span> thresholds[np.argmax(tpr_train <span class="op">&gt;=</span> <span class="fl">0.8</span>)]</span>
+<span id="cb48-3"><a href="#cb48-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Threshold: </span><span class="sc">{</span>threshold_80<span class="sc">:.2f}</span><span class="ss">"</span>)</span>
+<span id="cb48-4"><a href="#cb48-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb48-5"><a href="#cb48-5" aria-hidden="true" tabindex="-1"></a>y_test[p_chinstrap <span class="op">&gt;=</span> threshold_80].value_counts()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Threshold: 0.33</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="93">
 <pre><code>species
 Adelie       27
 Chinstrap    17
@@ -999,20 +1031,7 @@ Gentoo        1
 Name: count, dtype: int64</code></pre>
 </div>
 </div>
-<p>This finds all 17 Chinstraps, but you would have to check 45 penguins by eye: the 17 Chinstraps, 27 of the 38 Adélies and 1 Gentoo.</p>
-<p>Finding at least 80% of the Chinstraps takes a higher threshold:</p>
-<div id="fc6ff9db" class="cell" data-execution_count="30">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb46"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a>at_least_80 <span class="op">=</span> np.argmax(tpr <span class="op">&gt;=</span> <span class="fl">0.8</span>)  <span class="co"># first point where at least 80% of Chinstraps are found</span></span>
-<span id="cb46-2"><a href="#cb46-2" aria-hidden="true" tabindex="-1"></a>y_test[p_chinstrap <span class="op">&gt;=</span> thresholds[at_least_80]].value_counts()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-display" data-execution_count="30">
-<pre><code>species
-Adelie       21
-Chinstrap    14
-Gentoo        1
-Name: count, dtype: int64</code></pre>
-</div>
-</div>
-<p>This finds 14 of the 17 Chinstraps, and you would check 22 penguins that are not Chinstraps instead of 28.</p>
+<p>With a threshold of 0.33, you would check 28 penguins that are not Chinstraps instead of 43. On the training set, this threshold finds 84% of the Chinstraps. On the test set, it happens to find all 17. With so few test Chinstraps, a few penguins either side of the threshold make a big difference.</p>
 </section>
 <section id="next-more-features" class="level2">
 <h2 class="anchored" data-anchor-id="next-more-features">Next: more features</h2>
