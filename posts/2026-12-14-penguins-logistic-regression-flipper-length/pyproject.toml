@@ -2,7 +2,7 @@
 name = "penguins-logistic-regression-flipper-length"
 version = "0.1.0"
 description = "Code for the blog post: Logistic Regression with scikit-learn: Predicting Penguin Species from Flipper Length"
-requires-python = ">=3.11"
+requires-python = ">=3.12"   # scikit-learn 1.10 needs Python 3.12+
 dependencies = [
     "jupyter",            # lets Quarto run the Python code in the post
     "matplotlib>=3.9",
@@ -10,7 +10,7 @@ dependencies = [
     "palmerpenguins>=0.1.6",
     "pandas>=2.2",
     "seaborn>=0.13",      # strip plots
-    "scikit-learn>=1.5",
+    "scikit-learn>=1.10", # LogisticRegression(alpha=...) is new in 1.10
 ]
 
 [tool.uv]
