@@ -57,31 +57,9 @@ y.value_counts()
 
 With 151 Adélies, 123 Gentoos and 68 Chinstraps, the classes are imbalanced. We will come back to this later.
 
-### Flipper length per species
-
-Now we use [seaborn](https://seaborn.pydata.org/) to plot the flipper lengths per species. The data points are jittered so they are not all plotted on top of each other.
-
-```{python}
-import numpy as np
-import matplotlib.pyplot as plt
-import seaborn as sns
-
-colours = {"Adelie": "darkorange", "Chinstrap": "purple", "Gentoo": "teal"}
-label = "Flipper length (mm)"
-
-ax = sns.stripplot(
-    penguins_subset, x=target, y=feature,
-    hue=target, palette=colours, alpha=0.5
-)
-ax.set_ylabel(label)
-plt.show()
-```
-
-Gentoos have clearly longer flippers than the other two species, and Adélie and Chinstrap flippers overlap a lot. 
-
 ## Training and test sets
 
-We want to know how well the model works on penguins it hasn't seen, so we keep a test set apart, as in the previous post.
+We want to know how well the model works on penguins it hasn't seen, so we keep a test set apart, as in the previous post. We split the data before looking at it more closely, so that what we see of the test penguins can't influence how we build the model.
 
 Because the classes are imbalanced, we use `stratify=y`. This keeps the proportion of each species the same in both sets, so the test set doesn't end up with very few Chinstraps by chance.
 
@@ -92,6 +70,30 @@ X_train, X_test, y_train, y_test = train_test_split(
     X, y, random_state=0, stratify=y
 )
 ```
+
+## Flipper length per species
+
+Now we use [seaborn](https://seaborn.pydata.org/) to plot the flipper lengths per species of the training penguins. The data points are jittered so they are not all plotted on top of each other.
+
+```{python}
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+colours = {"Adelie": "darkorange", "Chinstrap": "purple", "Gentoo": "teal"}
+label = "Flipper length (mm)"
+
+train = X_train.assign(species=y_train)
+
+ax = sns.stripplot(
+    train, x=target, y=feature,
+    hue=target, palette=colours, alpha=0.5
+)
+ax.set_ylabel(label)
+plt.show()
+```
+
+Gentoos have clearly longer flippers than the other two species, and Adélie and Chinstrap flippers overlap a lot.
 
 ## The logistic regression model
 

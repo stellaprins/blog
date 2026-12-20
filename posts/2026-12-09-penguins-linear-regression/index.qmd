@@ -121,6 +121,27 @@ X = penguins_subset[["flipper_length_mm"]]
 y = penguins_subset["body_mass_g"]
 ```
 
+## Training and test sets
+
+We are interested in creating a model that is able to make good predictions based on new, unseen data. Testing the model on the data it was fitted on would make it look better than it is.
+
+For this reason we split the data in two sets:
+
+- **Training data** (`X_train` and `y_train`) used to fit the model.
+- **Test data** (`X_test` and `y_test`) used to evaluate how well the model performs.
+
+We split the data before doing anything else with it, so that what we see of the test penguins can't influence how we build the model.
+
+By default, `train_test_split` keeps 25% for testing. You can change this with `test_size`, for example `test_size=0.2` for 20%. Setting `random_state` makes the split the same every time:
+
+```{python}
+from sklearn.model_selection import train_test_split
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, random_state=0
+)
+```
+
 ## The linear regression model
 
 With one feature, linear regression fits a straight line. With two features it fits a flat plane, and with more features a hyperplane.
@@ -155,14 +176,14 @@ The assumptions are the same as in statistics:
 4. **No multicollinearity:** the features are not strongly correlated with each other.
 5. **Normality of errors:** the residuals are normally distributed.
 
-Most of these are checked with the residuals, so we first fit a straight line to all the penguins with scikit-learn:
+Most of these are checked with the residuals, so we first fit a straight line to the training penguins with scikit-learn:
 
 ```{python}
 from sklearn.linear_model import LinearRegression
 
-line = LinearRegression().fit(X, y)
-fitted = line.predict(X)
-residuals_all = y - fitted
+line = LinearRegression().fit(X_train, y_train)
+fitted = line.predict(X_train)
+residuals = y_train - fitted
 ```
 
 ### 1. Linearity
@@ -170,8 +191,8 @@ residuals_all = y - fitted
 ```{python}
 import matplotlib.pyplot as plt
 
-plt.scatter(X, y, alpha=0.4)
-plt.plot(X, fitted, color="black")
+plt.scatter(X_train, y_train, alpha=0.4)
+plt.plot(X_train, fitted, color="black")
 plt.xlabel("Flipper length (mm)")
 plt.ylabel("Body mass (g)")
 plt.show()
@@ -188,7 +209,8 @@ If there is more food on one island, for example, the penguins living there migh
 Whether the errors are independent depends on how the data were collected, so it can't be checked from flipper length and body mass alone. The island column at least allows a rough check. This shows the average residual (in grams) for each species on each island:
 
 ```{python}
-residuals_all.groupby([penguins["species"], penguins["island"]]).mean().round()
+groups = penguins.loc[residuals.index, ["species", "island"]]
+residuals.groupby([groups["species"], groups["island"]]).mean().round()
 ```
 
 Over all penguins, those on Biscoe are on average a bit heavier than the model predicts for their flipper length, and those on Dream a little bit lighter. But that seems to come from the species living on each island: Chinstraps only live on Dream, and Gentoos only on Biscoe. 
@@ -210,7 +232,7 @@ The spread of the residuals should be the same for all predictions. This is call
 Plotting the residuals against the predicted values shows whether the spread changes:
 
 ```{python}
-plt.scatter(fitted, residuals_all, alpha=0.4)
+plt.scatter(fitted, residuals, alpha=0.4)
 plt.axhline(0, color="grey")
 plt.xlabel("Predicted body mass (g)")
 plt.ylabel("Residual (g)")
@@ -238,30 +260,11 @@ If the residuals are normal, the points lie on the line.
 ```{python}
 from scipy import stats
 
-stats.probplot(residuals_all, plot=plt)
+stats.probplot(residuals, plot=plt)
 plt.show()
 ```
 
 The points lie close to the line, so the residuals look close enough to normally distributed.
-
-## Training and test sets
-
-We are interested in creating a model that is able to make good predictions based on new, unseen data. Testing the model on the data it was fitted on would make it look better than it is. 
-
-For this reason we split the data in two sets:
-
-- **Training data** (`X_train` and `y_train`) used to fit the model.
-- **Test data** (`X_test` and `y_test`) used to evaluate how well the model performs.
-
-By default, `train_test_split` keeps 25% for testing. You can change this with `test_size`, for example `test_size=0.2` for 20%. Setting `random_state` makes the split the same every time:
-
-```{python}
-from sklearn.model_selection import train_test_split
-
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, random_state=0
-)
-```
 
 ## Fitting the model
 
