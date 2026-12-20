@@ -539,7 +539,6 @@ print(f"AUC: {roc_auc_score(is_chinstrap, p_chinstrap):.2f}")
 ```
 
 Each point on a ROC curve is one threshold. `roc_curve()` gives the false positive rate, true positive rate and threshold of every point.
-
 We choose the threshold with the training penguins, not the test penguins. A threshold chosen to find every Chinstrap in the test set finds every test Chinstrap by construction, so the test results would look better than they would for new penguins.
 
 On the training set, we find the first point where every Chinstrap is found, the highest threshold that still selects all of them:
