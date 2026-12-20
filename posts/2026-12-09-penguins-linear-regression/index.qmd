@@ -325,7 +325,7 @@ plt.show()
 
 There are different ways to fit a linear model. `LinearRegression` minimises the squared errors, but `QuantileRegressor` minimises the absolute errors instead.
 
-Ridge and Lasso regression still use squared errors, but add a penalty that keeps the slopes small. This is called **regularisation**, and it mainly helps when a model has many features. For these penguins, with only one feature, all of these give almost the same line, so `LinearRegression` works fine here.
+Ridge and Lasso regression still use squared errors, but add a penalty that keeps the slopes small. This is called **regularisation**, and it mainly helps when a model has many features. For these penguins, with only one feature, `LinearRegression` works fine.
 
 ## Evaluating the model
 
